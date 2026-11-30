@@ -8,8 +8,8 @@ pages_build_output_dir = "public"
 compatibility_date = "2026-11-01"
 
 [vars]
-FROM_EMAIL = "CDM Catering <catering@coffeedelmundo.com>"
-TEAM_INBOX = "catering@coffeedelmundo.com"
+FROM_EMAIL = "Fuel Your Mundo Catering <hello@fuelyourmundo.com>"
+TEAM_INBOX = "hello@fuelyourmundo.com"
 # Turnstile widget "CDM Catering booking" (public site key).
 TURNSTILE_SITE_KEY = "0x4AAAAAAGaEuIEtzyCsRdsw"
 

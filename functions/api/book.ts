@@ -134,7 +134,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   // 5. Emails (a failure here never loses the booking)
   const ctx: EmailContext = { ref, id, createdAt, booking: b, est };
-  const from = env.FROM_EMAIL || "CDM Catering <catering@coffeedelmundo.com>";
+  const from = env.FROM_EMAIL || "Fuel Your Mundo Catering <hello@fuelyourmundo.com>";
   const sender = bareAddress(from);
   const teamFrom = env.TEAM_FROM_EMAIL || `CDM Bookings <${sender}>`;
   const client = clientConfirmation(ctx);
