@@ -1,0 +1,494 @@
+// Booking survey: six steps, live estimate, submit to /api/book.
+// Pricing comes from src/pricing.ts (bundled to pricing.js by `npm run build`),
+// the same module the server uses to reprice every request.
+import {
+  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, CHARTER_SET_MENU,
+  ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
+  estimate, recommendedPackage, startingQuantities, money,
+} from "./pricing.js";
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const STEP_NAMES = ["Passenger", "Itinerary", "Flight", "Destination", "Upgrades", "Review and board"];
+const QTY_HINTS = { c96: "$27 · serves 12", c25: "$80 · serves 40", bottles: "", loaf: "$4.50 · steps of 6", packs: "$192 · serves 24" };
+const ADDON_HINTS = { hours: "$30 per hour", favors: "$7.00 each", loaf: "$4.50 each" };
+
+const blank = () => ({
+  name: "", organization: "", email: "", phone: "", orgType: "business",
+  eventDate: "", arrivalTime: "", guests: "", address: "", occasion: "",
+  package: null, origins: [], coldBrewFlavors: [], loafFlavors: [],
+  qty: { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 },
+  addons: { hours: 0, favors: 0, loaf: 0 }, menuBoard: false, notes: "",
+});
+
+let state = blank();
+let step = 1;
+let seededFor = "";
+let turnstileWidget = null;
+let turnstileToken = "";
+let submitting = false;
+
+const form = $("#survey");
+
+// ---------- Static page pieces driven by the catalog ----------
+
+function renderOriginCards() {
+  $("#origin-cards").innerHTML = ORIGINS.map((o, i) => `
+    <li class="origin">
+      <span class="origin-num">0${i + 1}</span>
+      <h3>${esc(o.name)}</h3>
+      <p class="detail">${esc(o.detail)}</p>
+      <p class="notes">${esc(o.notes)}</p>
+    </li>`).join("");
+}
+
+function applySeasonal() {
+  if (!HOLIDAY_ENABLED) $$('[data-seasonal="holiday"]').forEach((el) => el.remove());
+}
+
+function renderStaticControls() {
+  $("#org-types").innerHTML = Object.entries(ORG_TYPES).map(([id, label]) => `
+    <label class="chip"><input type="radio" name="orgType" value="${id}" ${id === "business" ? "checked" : ""}><span>${esc(label)}</span></label>`).join("");
+  $("#f-occasion").innerHTML = `<option value="">Select an occasion</option>` +
+    OCCASIONS.map((o) => `<option>${esc(o)}</option>`).join("");
+}
+
+// ---------- Helpers ----------
+
+function todayISO(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return d.toLocaleDateString("en-CA");
+}
+
+function hoursUntil(dateStr, timeStr) {
+  if (!dateStr) return Infinity;
+  const at = new Date(`${dateStr}T${timeStr || "09:00"}`);
+  return (at.getTime() - Date.now()) / 3600000;
+}
+
+function guestsNum() {
+  const g = Math.floor(Number(state.guests));
+  return Number.isFinite(g) && g > 0 ? g : 0;
+}
+
+function currentEstimate() {
+  if (!state.package) return null;
+  return estimate({
+    package: state.package, guests: guestsNum() || 1, orgType: state.orgType,
+    qty: state.qty, addons: state.addons, menuBoard: state.menuBoard,
+  });
+}
+
+function totalText(est) {
+  if (!est) return "";
+  if (est.customQuote) return "Custom quote";
+  return est.totalLabel + (est.delivery.kind === "Quoted" ? " + delivery" : "");
+}
+
+function syncFromInputs() {
+  const fd = new FormData(form);
+  for (const k of ["name", "organization", "email", "phone", "eventDate", "arrivalTime", "guests", "address", "occasion", "notes"]) {
+    if (fd.has(k)) state[k] = String(fd.get(k)).trim();
+  }
+  state.orgType = fd.get("orgType") || "business";
+}
+
+function syncToInputs() {
+  for (const k of ["name", "organization", "email", "phone", "eventDate", "arrivalTime", "guests", "address", "occasion", "notes"]) {
+    const el = form.elements.namedItem(k);
+    if (el) el.value = state[k];
+  }
+  const org = form.querySelector(`input[name="orgType"][value="${state.orgType}"]`);
+  if (org) org.checked = true;
+}
+
+// ---------- Step rendering ----------
+
+function renderPackages() {
+  const rec = recommendedPackage(guestsNum(), state.occasion, HOLIDAY_ENABLED);
+  $("#package-picks").innerHTML = activePackages().map((id) => {
+    const p = PACKAGES[id];
+    return `<button type="button" class="pick ${p.holiday ? "holiday" : ""}" role="radio" aria-checked="${state.package === id}" data-pkg="${id}">
+      ${id === rec ? `<span class="pick-badge">Recommended</span>` : ""}
+      <span class="pick-name">${esc(p.name)}</span>
+      <span class="pick-short">${esc(p.short)}</span>
+      <span class="pick-price">${esc(p.priceHint)}</span>
+    </button>`;
+  }).join("");
+}
+
+function seedQuantities(force = false) {
+  const key = `${state.package}:${guestsNum()}`;
+  if (!force && key === seededFor) return;
+  state.qty = startingQuantities(state.package, guestsNum());
+  seededFor = key;
+}
+
+function checkboxGroup(name, items, selected, max) {
+  const full = max && selected.length >= max;
+  return `<div class="opt-grid">${items.map((it) => {
+    const value = typeof it === "string" ? it : it.id;
+    const label = typeof it === "string" ? it : `${it.name} <small>${esc(it.detail)}</small><small>${esc(it.notes)}</small>`;
+    const on = selected.includes(value);
+    return `<label class="opt"><input type="checkbox" name="${name}" value="${esc(value)}" ${on ? "checked" : ""} ${full && !on ? "disabled" : ""}><span>${typeof it === "string" ? esc(label) : label}</span></label>`;
+  }).join("")}</div>`;
+}
+
+function stepper(group, key, label, hint, value, stepBy = 1, min = 0) {
+  const id = `q-${group}-${key}`;
+  return `<div class="qty-row">
+    <label for="${id}">${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ""}</label>
+    <div class="stepper" data-group="${group}" data-key="${key}" data-step="${stepBy}" data-min="${min}">
+      <button type="button" data-delta="-1" aria-label="Decrease ${esc(label)}">−</button>
+      <input id="${id}" type="number" inputmode="numeric" min="${min}" step="${stepBy}" value="${value}">
+      <button type="button" data-delta="1" aria-label="Increase ${esc(label)}">+</button>
+    </div>
+  </div>`;
+}
+
+function renderDestination() {
+  const p = PACKAGES[state.package];
+  let html = `<div class="callout"><strong>Our recommendation:</strong> ${esc(p.recommendation)}</div>`;
+  if (p.origins) {
+    const [min, max] = p.origins;
+    html += `<fieldset class="field"><legend>${min === max ? `Choose exactly ${max} destinations` : `Choose up to ${max} destinations`}</legend>${checkboxGroup("origins", ORIGINS, state.origins, max)}</fieldset>`;
+  }
+  if (p.setMenu) {
+    html += `<div class="field"><p><strong>Charter set menu</strong></p><ul class="set-menu">${CHARTER_SET_MENU.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>`;
+  }
+  if (p.coldBrew) html += `<fieldset class="field"><legend>Cold brew flavors</legend>${checkboxGroup("coldBrewFlavors", COLD_BREW_FLAVORS, state.coldBrewFlavors)}</fieldset>`;
+  if (p.loafFlavors) html += `<fieldset class="field"><legend>Loaf flavors</legend>${checkboxGroup("loafFlavors", LOAF_FLAVORS, state.loafFlavors)}</fieldset>`;
+  if (p.quantities.length) {
+    html += `<fieldset class="field"><legend>Quantities</legend>` + p.quantities.map((k) => {
+      const hint = k === "bottles" ? (state.package === "business" ? "$7.00 / $6.50 / $6.25 by volume" : "$7.00 each") : QTY_HINTS[k];
+      return k === "loaf" ? stepper("qty", k, QTY_LABELS[k], hint, state.qty[k], 6, 6) : stepper("qty", k, QTY_LABELS[k], hint, state.qty[k]);
+    }).join("") + `</fieldset>`;
+  } else if (state.package === "h2") {
+    html += `<p class="fine">One cold brew and one pastry for each of your ${guestsNum()} guests.</p>`;
+  }
+  $("#destination-step").innerHTML = html;
+}
+
+function renderUpgrades() {
+  const p = PACKAGES[state.package];
+  let html = "";
+  if (p.addons.length) {
+    html += `<fieldset class="field"><legend>Add-ons</legend>${p.addons.map((k) => stepper("addons", k, ADDON_LABELS[k], ADDON_HINTS[k], state.addons[k])).join("")}</fieldset>`;
+  }
+  html += p.menuBoardIncluded
+    ? `<p class="ok-line">Custom branded menu board included with your charter.</p>`
+    : `<label class="toggle"><input type="checkbox" id="menu-board" ${state.menuBoard ? "checked" : ""}> Custom branded menu board (${money(PRICES.menuBoard)})</label>`;
+  $("#upgrade-step").innerHTML = html;
+}
+
+function estimateHTML(est) {
+  if (est.customQuote) {
+    return `<div class="est-line"><span>200 or more passengers</span><span>Custom quote</span></div>
+      <div class="est-total"><span>Estimated total</span><span>Custom quote</span></div>`;
+  }
+  const lines = est.lines.map((l) => `<div class="est-line"><span>${esc(l.label)}${l.qty > 1 ? ` × ${l.qty}` : ""}</span><span>${money(l.cents)}</span></div>`).join("");
+  const disc = est.discountApplies ? `<div class="est-line"><span>Community discount (10%)</span><span>−${money(est.discountCents)}</span></div>` : "";
+  return `${lines}
+    <div class="est-line"><span>Subtotal</span><span>${money(est.subtotalCents)}</span></div>
+    ${disc}
+    <div class="est-line"><span>Delivery</span><span>${esc(est.delivery.label)}</span></div>
+    <div class="est-total"><span>Estimated total</span><span>${esc(totalText(est))}</span></div>`;
+}
+
+function renderReview() {
+  const p = PACKAGES[state.package];
+  const originNames = state.origins.map((id) => ORIGINS.find((o) => o.id === id)?.name).filter(Boolean);
+  const rows = [
+    ["Passenger", state.name], ["Organization", state.organization || "Not provided"],
+    ["Email", state.email], ["Phone", state.phone || "Not provided"],
+    ["Booking for", ORG_TYPES[state.orgType]], ["Event date", state.eventDate],
+    ["Arrival", state.arrivalTime || "Not specified"], ["Guests", String(guestsNum())],
+    ["Occasion", state.occasion || "Not specified"], ["Flight", p.name],
+  ];
+  if (p.origins) rows.push(["Destinations", originNames.join(", ")]);
+  if (p.setMenu) rows.push(["Set menu", CHARTER_SET_MENU.join(", ")]);
+  if (p.coldBrew) rows.push(["Cold brew flavors", state.coldBrewFlavors.join(", ")]);
+  if (p.loafFlavors) rows.push(["Loaf flavors", state.loafFlavors.join(", ")]);
+  const wide = [["Address", state.address]];
+  if (state.notes) wide.push(["Notes for your flight crew", state.notes]);
+  $("#summary").innerHTML =
+    rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("") +
+    wide.map(([k, v]) => `<div class="wide"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+  $("#estimate-full").innerHTML = estimateHTML(currentEstimate());
+  mountTurnstile();
+}
+
+function renderLiveEstimate() {
+  const box = $("#live-estimate");
+  const est = currentEstimate();
+  if (!est || step < 3 || step === 6) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<span>Estimated total</span><span>${esc(totalText(est))}</span>`;
+}
+
+function showStep(n, focus = true) {
+  step = n;
+  $$(".step", form).forEach((fs) => { fs.hidden = Number(fs.dataset.step) !== n; });
+  $("#progress-bar").style.width = `${(n / 6) * 100}%`;
+  $("#step-label").textContent = `Step ${n} of 6 · ${STEP_NAMES[n - 1]}`;
+  $("#back-btn").disabled = n === 1;
+  $("#next-btn").textContent = n === 6 ? "Request boarding pass" : "Continue";
+  if (n === 3) renderPackages();
+  if (n === 4) { seedQuantities(); renderDestination(); }
+  if (n === 5) renderUpgrades();
+  if (n === 6) renderReview();
+  renderLiveEstimate();
+  if (focus) {
+    const first = $(`.step[data-step="${n}"]`, form).querySelector("input, select, textarea, button");
+    $("#survey-root").scrollIntoView({ behavior: "smooth", block: "start" });
+    first?.focus({ preventScroll: true });
+  }
+}
+
+// ---------- Validation ----------
+
+function showErrors(list) {
+  const box = $("#form-errors");
+  box.innerHTML = list.length ? `<ul>${list.map((e) => `<li>${e}</li>`).join("")}</ul>` : "";
+  if (list.length) box.focus();
+}
+
+function markInvalid(name, bad) {
+  const el = form.elements.namedItem(name);
+  if (el && "setAttribute" in el) el.setAttribute("aria-invalid", bad ? "true" : "false");
+}
+
+function validateStep(n) {
+  const errs = [];
+  if (n === 1) {
+    const badName = !state.name, badEmail = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(state.email);
+    markInvalid("name", badName); markInvalid("email", badEmail);
+    if (badName) errs.push("Please enter your full name.");
+    if (badEmail) errs.push("Please enter a valid email address.");
+  }
+  if (n === 2) {
+    const badDate = !state.eventDate || state.eventDate < todayISO();
+    const badGuests = guestsNum() < 1;
+    markInvalid("eventDate", badDate); markInvalid("guests", badGuests); markInvalid("address", !state.address);
+    if (badDate) errs.push("Please choose an event date that is today or later.");
+    if (badGuests) errs.push("Number of guests must be at least 1.");
+    if (!state.address) errs.push("Please enter the delivery or event address.");
+  }
+  if (n === 3 && !state.package) errs.push("Please choose a flight package.");
+  if (n === 4) {
+    const p = PACKAGES[state.package];
+    if (p.origins) {
+      const [min, max] = p.origins;
+      if (state.origins.length < min || state.origins.length > max) {
+        errs.push(min === max ? `Please choose exactly ${max} destinations.` : `Please choose ${min} or ${max} destinations.`);
+      }
+    }
+    if (p.coldBrew && !state.coldBrewFlavors.length) errs.push("Please choose at least one cold brew flavor.");
+    if (p.loafFlavors && !state.loafFlavors.length) errs.push("Please choose at least one loaf flavor.");
+    const q = state.qty;
+    if (state.package === "economy" && q.c96 + q.c25 < 1) errs.push("Add at least one carafe.");
+    if (state.package === "business" && q.bottles < 1) errs.push("Add at least one bottle.");
+    if (state.package === "first" && q.c96 + q.c25 + q.bottles < 1) errs.push("Add at least one carafe or bottle.");
+    if (state.package === "h1" && q.packs < 1) errs.push("Add at least one holiday package.");
+  }
+  if (n === 6 && !turnstileToken) errs.push("Please complete the security check above.");
+  showErrors(errs);
+  return errs.length === 0;
+}
+
+// ---------- Turnstile ----------
+
+let siteKeyPromise = null;
+function siteKey() {
+  siteKeyPromise ??= fetch("api/config").then((r) => (r.ok ? r.json() : {})).then((c) => c.turnstileSiteKey || "").catch(() => "");
+  return siteKeyPromise;
+}
+
+async function mountTurnstile() {
+  if (turnstileWidget !== null) return;
+  const key = await siteKey();
+  const el = $("#turnstile");
+  if (!key) { el.innerHTML = `<p class="fine">Security check unavailable. Please call ${HOTLINE} to book.</p>`; return; }
+  const ready = () => window.turnstile && typeof window.turnstile.render === "function";
+  for (let i = 0; i < 50 && !ready(); i++) await new Promise((r) => setTimeout(r, 100));
+  if (!ready()) { el.innerHTML = `<p class="fine">Security check did not load. Please refresh the page or call ${HOTLINE}.</p>`; return; }
+  turnstileWidget = window.turnstile.render(el, {
+    sitekey: key,
+    callback: (t) => { turnstileToken = t; },
+    "expired-callback": () => { turnstileToken = ""; },
+    "error-callback": () => { turnstileToken = ""; },
+  });
+}
+
+function resetTurnstile() {
+  turnstileToken = "";
+  if (turnstileWidget !== null && window.turnstile) window.turnstile.reset(turnstileWidget);
+}
+
+// ---------- Submit ----------
+
+async function submit() {
+  if (submitting) return;
+  submitting = true;
+  const btn = $("#next-btn");
+  btn.disabled = true;
+  btn.textContent = "Requesting...";
+  try {
+    const res = await fetch("api/book", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...state, guests: guestsNum(), turnstileToken, sourcePage: location.href,
+      }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) {
+      const list = out.errors?.length ? out.errors.map(esc) : ["Something went wrong on our side."];
+      list.push(`Your answers are saved on this page. Try again, or call <a href="tel:+13233664005">${HOTLINE}</a> to book.`);
+      showErrors(list);
+      resetTurnstile();
+      return;
+    }
+    form.hidden = true;
+    $(".progress").hidden = true;
+    $("#step-label").hidden = true;
+    $("#cleared-ref").textContent = `Reference ${out.ref}`;
+    $("#cleared-email").textContent = `A copy of your request is on its way to ${state.email}.`;
+    $("#cleared").hidden = false;
+    $("#cleared").focus();
+  } catch {
+    showErrors([`We could not reach the booking server. Your answers are saved on this page. Try again, or call <a href="tel:+13233664005">${HOTLINE}</a>.`]);
+    resetTurnstile();
+  } finally {
+    submitting = false;
+    btn.disabled = false;
+    btn.textContent = step === 6 ? "Request boarding pass" : "Continue";
+  }
+}
+
+function restart() {
+  state = blank();
+  seededFor = "";
+  form.reset();
+  syncToInputs();
+  resetTurnstile();
+  $("#discount-line").hidden = true;
+  $("#rush-warning").hidden = true;
+  $("#cleared").hidden = true;
+  form.hidden = false;
+  $(".progress").hidden = false;
+  $("#step-label").hidden = false;
+  showErrors([]);
+  showStep(1);
+}
+
+// ---------- Events ----------
+
+function onInput(e) {
+  const t = e.target;
+  if (t.closest(".stepper")) return onStepperInput(t);
+  if (["origins", "coldBrewFlavors", "loafFlavors"].includes(t.name)) {
+    state[t.name] = $$(`input[name="${t.name}"]:checked`, form).map((i) => i.value);
+    if (t.name === "origins") renderDestinationKeepFocus(t);
+    return;
+  }
+  if (t.id === "menu-board") { state.menuBoard = t.checked; renderLiveEstimate(); return; }
+  syncFromInputs();
+  if (t.name === "orgType") $("#discount-line").hidden = state.orgType === "business";
+  if (t.name === "eventDate" || t.name === "arrivalTime") {
+    $("#rush-warning").hidden = !(state.eventDate && hoursUntil(state.eventDate, state.arrivalTime) < 48);
+  }
+}
+
+function renderDestinationKeepFocus(t) {
+  const value = t.value;
+  renderDestination();
+  form.querySelector(`input[name="origins"][value="${value}"]`)?.focus();
+}
+
+function clampStepper(box, n) {
+  const stepBy = Number(box.dataset.step), min = Number(box.dataset.min);
+  n = Math.max(min, Math.floor(Number(n) || 0));
+  if (stepBy > 1) n = Math.max(min, Math.ceil(n / stepBy) * stepBy);
+  return Math.min(n, 5000);
+}
+
+function setStepper(box, n) {
+  const v = clampStepper(box, n);
+  state[box.dataset.group][box.dataset.key] = v;
+  box.querySelector("input").value = v;
+  renderLiveEstimate();
+}
+
+function onStepperInput(input) {
+  if (input.tagName !== "INPUT") return;
+  const box = input.closest(".stepper");
+  if (input.value === "") return;
+  state[box.dataset.group][box.dataset.key] = clampStepper(box, input.value);
+  renderLiveEstimate();
+}
+
+form.addEventListener("input", onInput);
+form.addEventListener("change", (e) => {
+  const box = e.target.closest(".stepper");
+  if (box && e.target.tagName === "INPUT") setStepper(box, e.target.value);
+  else onInput(e);
+});
+form.addEventListener("click", (e) => {
+  const delta = e.target.closest("[data-delta]");
+  if (delta) {
+    const box = delta.closest(".stepper");
+    const cur = state[box.dataset.group][box.dataset.key];
+    setStepper(box, cur + Number(delta.dataset.delta) * Number(box.dataset.step));
+    return;
+  }
+  const pick = e.target.closest("[data-pkg]");
+  if (pick) {
+    if (state.package !== pick.dataset.pkg) {
+      state.package = pick.dataset.pkg;
+      state.origins = []; state.coldBrewFlavors = []; state.loafFlavors = [];
+      state.addons = { hours: 0, favors: 0, loaf: 0 };
+      seedQuantities(true);
+    }
+    renderPackages();
+    renderLiveEstimate();
+    form.querySelector(`[data-pkg="${state.package}"]`)?.focus();
+  }
+});
+form.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "checkbox" && e.target.type !== "radio") {
+    e.preventDefault();
+    $("#next-btn").click();
+  }
+});
+
+$("#next-btn").addEventListener("click", () => {
+  syncFromInputs();
+  if (!validateStep(step)) return;
+  if (step === 6) submit();
+  else showStep(step + 1);
+});
+$("#back-btn").addEventListener("click", () => {
+  showErrors([]);
+  if (step > 1) showStep(step - 1);
+});
+$("#again-btn").addEventListener("click", restart);
+
+// "Book" buttons on the package cards preselect that flight.
+$$("[data-pick]").forEach((a) => a.addEventListener("click", () => {
+  const id = a.dataset.pick;
+  if (PACKAGES[id] && (HOLIDAY_ENABLED || !PACKAGES[id].holiday)) {
+    state.package = id;
+    seededFor = "";
+  }
+}));
+
+// ---------- Init ----------
+applySeasonal();
+renderOriginCards();
+renderStaticControls();
+$("#f-date").min = todayISO();
+$("#year").textContent = String(new Date().getFullYear());
+showStep(1, false);

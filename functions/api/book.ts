@@ -1,0 +1,163 @@
+// POST /api/book
+// Order of work: validate → verify Turnstile → reprice → insert row → send both emails
+// → save Resend IDs → return { ok: true, ref }.
+// The browser's total is never trusted; everything is repriced from submitted quantities.
+
+import { validateBooking, type Booking } from "../../src/validate";
+import { estimate, PACKAGES, type Estimate } from "../../src/pricing";
+import { clientConfirmation } from "../../emails/client-confirmation";
+import { teamNotification } from "../../emails/team-notification";
+import type { EmailContext } from "../../emails/shared";
+
+interface Env {
+  DB: D1Database;
+  RESEND_API_KEY: string;
+  TURNSTILE_SECRET_KEY: string;
+  FROM_EMAIL: string;
+  TEAM_INBOX: string;
+  /** Optional: sender name for the team notification. Defaults to "CDM Bookings <same address as FROM_EMAIL>". */
+  TEAM_FROM_EMAIL?: string;
+  /** Local testing only: point these at a mock server. Leave unset in production. */
+  TURNSTILE_VERIFY_URL?: string;
+  RESEND_API_URL?: string;
+}
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+async function verifyTurnstile(env: Env, token: string, ip: string | null): Promise<boolean> {
+  const secret = env.TURNSTILE_SECRET_KEY;
+  if (!token || !secret) return false;
+  const form = new FormData();
+  form.append("secret", secret);
+  form.append("response", token);
+  if (ip) form.append("remoteip", ip);
+  const res = await fetch(env.TURNSTILE_VERIFY_URL || "https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+  if (!res.ok) return false;
+  const out = (await res.json()) as { success?: boolean };
+  return out.success === true;
+}
+
+async function sendEmail(
+  env: Env,
+  msg: { from: string; to: string; reply_to: string; subject: string; html: string; text: string },
+): Promise<string | null> {
+  try {
+    const res = await fetch(env.RESEND_API_URL || "https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify(msg),
+    });
+    const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+    if (!res.ok || !body.id) {
+      console.error("Resend send failed", res.status, body.message ?? body);
+      return null;
+    }
+    return body.id;
+  } catch (err) {
+    console.error("Resend send error", err);
+    return null;
+  }
+}
+
+/** "catering@coffeedelmundo.com" from "CDM Catering <catering@coffeedelmundo.com>". */
+function bareAddress(from: string): string {
+  const m = from.match(/<([^>]+)>/);
+  return (m ? m[1] : from).trim();
+}
+
+async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: string): Promise<{ id: number; ref: string }> {
+  const temp = "pending-" + crypto.randomUUID();
+  const result = await env.DB.prepare(
+    `INSERT INTO bookings (
+      ref, created_at, status, source_page, name, organization, org_type, email, phone,
+      event_date, arrival_time, address, guests, event_type, package,
+      origins, cold_brew_flavors, loaf_flavors,
+      qty_c96, qty_c25, qty_bottles, qty_loaf, qty_packs,
+      addon_hours, addon_favors, addon_loaf, menu_board, notes,
+      subtotal, discount, delivery, total_estimate
+    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      temp, createdAt, b.sourcePage || null, b.name, b.organization || null, b.orgType, b.email, b.phone || null,
+      b.eventDate, b.arrivalTime || null, b.address, b.guests, b.occasion || null, b.package,
+      JSON.stringify(b.origins), JSON.stringify(b.coldBrewFlavors), JSON.stringify(b.loafFlavors),
+      b.qty.c96, b.qty.c25, b.qty.bottles, b.qty.loaf, b.qty.packs,
+      b.addons.hours, b.addons.favors, b.addons.loaf, b.menuBoard ? 1 : 0, b.notes || null,
+      est.customQuote ? null : est.subtotalCents / 100,
+      est.customQuote ? null : est.discountCents / 100,
+      est.deliveryStored, est.totalLabel,
+    )
+    .run();
+  const id = Number(result.meta.last_row_id);
+  // Reference numbers follow the record id: CDM-1001, CDM-1002, ...
+  const ref = `CDM-${1000 + id}`;
+  await env.DB.prepare("UPDATE bookings SET ref = ? WHERE id = ?").bind(ref, id).run();
+  return { id, ref };
+}
+
+export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, errors: ["Request body must be JSON."] }, 400);
+  }
+
+  // 1. Validate
+  const v = validateBooking(body);
+  if (!v.ok) return json({ ok: false, errors: v.errors }, 400);
+  const b = v.data;
+  if (!b.sourcePage) b.sourcePage = request.headers.get("referer") ?? "";
+
+  // 2. Turnstile
+  const human = await verifyTurnstile(env, b.turnstileToken, request.headers.get("cf-connecting-ip"));
+  if (!human) return json({ ok: false, errors: ["We could not verify the security check. Please try again."] }, 403);
+
+  // 3. Reprice (never trust the browser total)
+  const est = estimate({
+    package: b.package, guests: b.guests, orgType: b.orgType, qty: b.qty, addons: b.addons, menuBoard: b.menuBoard,
+  });
+
+  // 4. Insert
+  const createdAt = new Date().toISOString();
+  let id: number, ref: string;
+  try {
+    ({ id, ref } = await insertBooking(env, b, est, createdAt));
+  } catch (err) {
+    console.error("D1 insert failed", err);
+    return json({ ok: false, errors: ["We could not save your request."] }, 500);
+  }
+
+  // 5. Emails (a failure here never loses the booking)
+  const ctx: EmailContext = { ref, id, createdAt, booking: b, est };
+  const from = env.FROM_EMAIL || "CDM Catering <catering@coffeedelmundo.com>";
+  const sender = bareAddress(from);
+  const teamFrom = env.TEAM_FROM_EMAIL || `CDM Bookings <${sender}>`;
+  const client = clientConfirmation(ctx);
+  const team = teamNotification(ctx);
+
+  const sendAll = async () => {
+    const [clientId, teamId] = await Promise.all([
+      sendEmail(env, { from, to: b.email, reply_to: sender, ...client }),
+      sendEmail(env, { from: teamFrom, to: env.TEAM_INBOX || sender, reply_to: b.email, ...team }),
+    ]);
+    // 6. Save Resend IDs
+    try {
+      await env.DB.prepare("UPDATE bookings SET resend_client_id = ?, resend_team_id = ? WHERE id = ?")
+        .bind(clientId, teamId, id).run();
+    } catch (err) {
+      console.error("D1 update of Resend IDs failed", err);
+    }
+    return { clientId, teamId };
+  };
+
+  const sent = await sendAll();
+  if (!sent.clientId || !sent.teamId) console.error(`Booking ${ref} saved but an email failed`, sent);
+
+  // 7. Done
+  return json({ ok: true, ref, package: PACKAGES[b.package].name, emailed: Boolean(sent.clientId) });
+};

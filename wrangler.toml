@@ -1,0 +1,20 @@
+# Cloudflare Pages configuration. When this file exists, it is the source of truth
+# for variables and bindings (dashboard values for these are overridden).
+# Secrets (RESEND_API_KEY, TURNSTILE_SECRET_KEY) are NOT stored here:
+#   npx wrangler pages secret put RESEND_API_KEY
+#   npx wrangler pages secret put TURNSTILE_SECRET_KEY
+name = "cdm-catering"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+
+[vars]
+FROM_EMAIL = "CDM Catering <catering@coffeedelmundo.com>"
+TEAM_INBOX = "catering@coffeedelmundo.com"
+# Replace with your real Turnstile site key. This test key always passes.
+TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cdm_catering"
+# Paste the id printed by: npx wrangler d1 create cdm_catering
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

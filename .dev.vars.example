@@ -1,0 +1,8 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+RESEND_API_KEY=re_your_key_here
+# Turnstile test secret that always passes:
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# Optional: run `npm run mock` and uncomment these to test without real Turnstile or Resend.
+# Emails are written to email-previews/ instead of being sent.
+# TURNSTILE_VERIFY_URL=http://127.0.0.1:9999/siteverify
+# RESEND_API_URL=http://127.0.0.1:9999/emails

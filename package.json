@@ -1,0 +1,22 @@
+{
+  "name": "cdm-catering",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/pricing.ts --bundle --format=esm --target=es2020 --outfile=public/pricing.js",
+    "dev": "npm run build && wrangler pages dev",
+    "db:init:local": "wrangler d1 execute cdm_catering --local --file=schema.sql",
+    "db:init:remote": "wrangler d1 execute cdm_catering --remote --file=schema.sql",
+    "test": "esbuild test/*.test.ts --bundle --platform=node --format=esm --outdir=.test-build --out-extension:.js=.mjs --log-level=warning && node --test .test-build/*.mjs",
+    "typecheck": "tsc --noEmit",
+    "deploy": "npm run build && wrangler pages deploy",
+    "mock": "node scripts/mock-services.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261127.1",
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^4.0.0"
+  }
+}

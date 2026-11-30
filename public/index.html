@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catering | Coffee Del Mundo</title>
+  <meta name="description" content="Coffee Del Mundo catering. Local healthy catering. 100% plant-based. 100% local. Book your flight.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#book">Skip to booking</a>
+
+<!-- 1. NAV -->
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Coffee Del Mundo home">
+      <span class="mark" aria-hidden="true">CDM</span>
+      <span class="wordmark">COFFEE DEL MUNDO</span>
+    </a>
+    <nav aria-label="Main">
+      <ul class="nav-links">
+        <li><a href="#destinations">Destinations</a></li>
+        <li><a href="#flights">Flights</a></li>
+        <li data-seasonal="holiday"><a href="#holiday">Holiday</a></li>
+        <li><a class="btn btn-gold btn-sm" href="#book">Book your flight</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<!-- 2. HERO -->
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">COFFEE DEL MUNDO CATERING</p>
+    <h1>BOOK YOUR FLIGHT</h1>
+    <p class="subline">Local healthy catering. 100% plant-based. 100% local.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-gold" href="#book">Start your booking</a>
+      <a class="btn btn-outline-light" href="tel:+13233664005">Call (323) 366-4005</a>
+    </div>
+    <ul class="stats">
+      <li><span class="stat-num">4,000+</span><span class="stat-label">cups at the LA Marathon</span></li>
+      <li><span class="stat-num">5</span><span class="stat-label">single-origin destinations</span></li>
+      <li><span class="stat-num">100%</span><span class="stat-label">plant-based</span></li>
+      <li><span class="stat-num">SCLA</span><span class="stat-label">roasted in South Central LA</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 3. INTRO (replace with the three handover paragraphs, word for word) -->
+<section class="intro">
+  <div class="wrap narrow">
+    <p>Coffee Del Mundo is a <strong>vertically integrated, 100% plant-based specialty coffee company</strong> rooted in culture, commerce, and community. Founded in 2018 in South Central Los Angeles, we are Black and Latino owned and small-batch roasted.</p>
+    <p>Every cup is a <strong>flight to a single-origin coffee country</strong>, guided by our trained flight attendants through our signature Choose Your Destination experience. Now we bring that flight to your office, event, or celebration.</p>
+    <p>From morning meetings to full service cold brew bars, our catering is <strong>local, healthy, and built to serve your passengers</strong>. Choose your destination, pick your flight, and we handle the rest.</p>
+  </div>
+</section>
+
+<!-- 4. DESTINATIONS -->
+<section id="destinations" class="section">
+  <div class="wrap">
+    <h2>Choose Your Destination</h2>
+    <p class="lede">Every flight starts with a single origin. Pick up to two destinations for your carafes, or two for your Private Charter bar. Our flight attendants will tell the story behind every bean.</p>
+    <ul class="origins" id="origin-cards"><!-- filled by survey.js from src/catalog.ts --></ul>
+  </div>
+</section>
+
+<!-- 5. PACKAGES -->
+<section id="flights" class="section">
+  <div class="wrap">
+    <div class="tear"><span>CATERING PACKAGES</span></div>
+    <h2>Choose Your Flight</h2>
+    <div class="grid-2">
+      <article class="pkg">
+        <header class="pkg-head">
+          <span class="tag tag-red">Best Value</span>
+          <h3>Economy</h3>
+          <p class="pkg-sub">Hot coffee carafes</p>
+        </header>
+        <p>Freshly brewed single-origin coffee in insulated carafes, delivered hot and ready to pour.</p>
+        <div class="callout"><strong>Our recommendation:</strong> plan one 96 oz carafe for every 12 passengers. For 40 or more, switch to 2.5 gallon dispensers.</div>
+        <h4>What's included</h4>
+        <ul class="ticks">
+          <li>Up to 2 single-origin destinations</li>
+          <li>Cups, lids, and sleeves</li>
+          <li>Plant-based creamer and sweeteners</li>
+        </ul>
+        <dl class="prices">
+          <div><dt>96 oz carafe (serves 12)</dt><dd>$27</dd></div>
+          <div><dt>2.5 gallon dispenser (serves 40)</dt><dd>$80</dd></div>
+        </dl>
+        <p class="fine">$25 delivery on orders under 2 carafes.</p>
+        <a class="btn btn-black" href="#book" data-pick="economy">Book Economy</a>
+      </article>
+
+      <article class="pkg">
+        <header class="pkg-head">
+          <span class="tag tag-red">Popular</span>
+          <h3>Business Class</h3>
+          <p class="pkg-sub">Bottled cold brew</p>
+        </header>
+        <p>Our signature cold brew, bottled and chilled. Grab and go for meetings, conferences, and team days.</p>
+        <div class="callout"><strong>Our recommendation:</strong> plan one bottle per passenger and mix two or more flavors so everyone finds their seat.</div>
+        <h4>What's included</h4>
+        <ul class="ticks">
+          <li>Cafe Da, Cacao, Cafe de Olla, or Caramelo</li>
+          <li>Delivered chilled</li>
+        </ul>
+        <dl class="prices">
+          <div><dt>1 to 50 bottles</dt><dd>$7.00 each</dd></div>
+          <div><dt>51 to 250 bottles</dt><dd>$6.50 each</dd></div>
+          <div><dt>251+ bottles</dt><dd>$6.25 each</dd></div>
+        </dl>
+        <p class="fine">Whole order billed at one rate. $25 delivery under 25 bottles.</p>
+        <a class="btn btn-black" href="#book" data-pick="business">Book Business Class</a>
+      </article>
+
+      <article class="pkg">
+        <header class="pkg-head">
+          <span class="tag tag-jade">Most complete</span>
+          <h3>First Class</h3>
+          <p class="pkg-sub">Cold brew, hot coffee, and vegan loaf</p>
+        </header>
+        <p>The full spread. Bottled cold brew for most of your passengers, hot carafes for the rest, and slices of our vegan loaf for everyone.</p>
+        <div class="callout"><strong>Our recommendation:</strong> an 80/20 split of cold brew to hot coffee, with one slice of loaf per passenger.</div>
+        <h4>What's included</h4>
+        <ul class="ticks">
+          <li>Up to 2 single-origin destinations</li>
+          <li>Cold brew flavors and loaf flavors of your choice</li>
+          <li>Cups, napkins, and serving setup</li>
+        </ul>
+        <dl class="prices">
+          <div><dt>96 oz carafe</dt><dd>$27</dd></div>
+          <div><dt>2.5 gallon dispenser</dt><dd>$80</dd></div>
+          <div><dt>Cold brew bottle</dt><dd>$7.00</dd></div>
+          <div><dt>Vegan loaf slice</dt><dd>$4.50</dd></div>
+        </dl>
+        <p class="fine">Free delivery on orders of $150 or more. Loaf is ordered in sixes.</p>
+        <a class="btn btn-black" href="#book" data-pick="first">Book First Class</a>
+      </article>
+
+      <article class="pkg pkg-premium">
+        <header class="pkg-head">
+          <span class="tag tag-gold">Minimum 75 guests</span>
+          <h3>Private Charter</h3>
+          <p class="pkg-sub">Full service cold brew bar</p>
+        </header>
+        <p>Our flight attendants set up and run a full cold brew bar at your event, serving a set menu from two destinations.</p>
+        <div class="callout"><strong>Our recommendation:</strong> best for 75 or more passengers. Our crew runs the bar so your team can enjoy the event.</div>
+        <h4>What's included</h4>
+        <ul class="ticks">
+          <li>Set menu: Cafe Da, Cafe de Olla, Cacao Blanco, Caramelo Cacao</li>
+          <li>2 single-origin destinations</li>
+          <li>Flight attendants, bar setup, and custom menu board</li>
+          <li>Delivery included</li>
+        </ul>
+        <dl class="prices">
+          <div><dt>Per guest (75 minimum)</dt><dd>$7.00</dd></div>
+          <div><dt>Service fee</dt><dd>$250</dd></div>
+        </dl>
+        <p class="fine">200 or more guests: custom quote.</p>
+        <a class="btn btn-gold" href="#book" data-pick="charter">Book Private Charter</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 6. HOLIDAY (seasonal: delete this whole <section>, or set HOLIDAY_ENABLED = false in src/catalog.ts) -->
+<section id="holiday" class="section" data-seasonal="holiday">
+  <div class="wrap">
+    <div class="tear tear-red"><span>LIMITED TIME</span></div>
+    <h2>Holiday Specials</h2>
+    <div class="holiday-banner" role="note">Book before December 15 for priority scheduling</div>
+    <div class="grid-3">
+      <article class="pkg pkg-holiday">
+        <header class="pkg-head">
+          <span class="tag tag-red">Drop off</span>
+          <h3>Holiday Hot Coffee and Pastries</h3>
+          <p class="pkg-sub">Serves 24 per package</p>
+        </header>
+        <p>Hot single-origin coffee and a tray of vegan pastries for the office morning or holiday open house.</p>
+        <dl class="prices"><div><dt>Per package</dt><dd>$192</dd></div></dl>
+        <p class="fine">Delivery quoted at confirmation.</p>
+        <a class="btn btn-black" href="#book" data-pick="h1">Book this flight</a>
+      </article>
+      <article class="pkg pkg-holiday">
+        <header class="pkg-head">
+          <span class="tag tag-red">Drop off</span>
+          <h3>Holiday Cold Brew and Pastry</h3>
+          <p class="pkg-sub">One bottle and one pastry per guest</p>
+        </header>
+        <p>Every passenger gets a bottle of cold brew and a slice of vegan loaf. Simple, festive, and easy to hand out.</p>
+        <dl class="prices"><div><dt>Per guest</dt><dd>$10</dd></div></dl>
+        <p class="fine">Delivery quoted at confirmation.</p>
+        <a class="btn btn-black" href="#book" data-pick="h2">Book this flight</a>
+      </article>
+      <article class="pkg pkg-holiday">
+        <header class="pkg-head">
+          <span class="tag tag-red">Full service</span>
+          <h3>Holiday Private Charter</h3>
+          <p class="pkg-sub">Full service holiday cold brew bar</p>
+        </header>
+        <p>Our flight attendants run a holiday cold brew bar with the Charter set menu and two destinations.</p>
+        <dl class="prices">
+          <div><dt>Per guest (75 minimum)</dt><dd>$7.00</dd></div>
+          <div><dt>Service fee</dt><dd>$250</dd></div>
+        </dl>
+        <p class="fine">Delivery and menu board included. 200 or more guests: custom quote.</p>
+        <a class="btn btn-black" href="#book" data-pick="h3">Book this flight</a>
+      </article>
+    </div>
+  </div>
+</section>
+<!-- /HOLIDAY -->
+
+<!-- 7. ADD-ONS -->
+<section id="addons" class="section">
+  <div class="wrap">
+    <div class="tear"><span>ADD-ONS</span></div>
+    <h2>Upgrade Your Flight</h2>
+    <dl class="addons">
+      <div><dt>Extra flight attendant hour</dt><dd>$30 / hour</dd></div>
+      <div><dt>Cold brew favors</dt><dd>$7.00 each</dd></div>
+      <div><dt>Extra vegan loaf slices</dt><dd>$4.50 each</dd></div>
+      <div><dt>Custom branded menu board</dt><dd>$75</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- 8. BOOK -->
+<section id="book" class="book">
+  <div class="wrap">
+    <h2>How to Book</h2>
+    <ol class="how">
+      <li><span class="how-num">01</span><strong>Request</strong><span>Fill out the boarding pass below. It takes about three minutes.</span></li>
+      <li><span class="how-num">02</span><strong>Choose</strong><span>Pick your flight, destinations, and flavors. Your estimate updates as you go.</span></li>
+      <li><span class="how-num">03</span><strong>Confirm</strong><span>A coordinator confirms availability and sends your boarding pass and invoice.</span></li>
+    </ol>
+
+    <div class="book-row">
+      <div class="survey" id="survey-root">
+        <div class="survey-head">
+          <p class="mono gold">BOARDING PASS</p>
+          <h3>Request your catering flight</h3>
+        </div>
+        <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+        <p class="step-label mono" id="step-label" aria-live="polite">Step 1 of 6 · Passenger</p>
+
+        <form id="survey" novalidate>
+          <!-- Step 1 -->
+          <fieldset class="step" data-step="1">
+            <legend class="sr-only">Passenger</legend>
+            <div class="field">
+              <label for="f-name">Full name <span class="req">required</span></label>
+              <input id="f-name" name="name" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="f-org">Company or organization</label>
+              <input id="f-org" name="organization" autocomplete="organization">
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="f-email">Email <span class="req">required</span></label>
+                <input id="f-email" name="email" type="email" autocomplete="email" required>
+              </div>
+              <div class="field">
+                <label for="f-phone">Phone</label>
+                <input id="f-phone" name="phone" type="tel" autocomplete="tel">
+              </div>
+            </div>
+            <fieldset class="field">
+              <legend>Booking for</legend>
+              <div class="chips" id="org-types"></div>
+              <p class="ok-line" id="discount-line" hidden>Community discount applied: 10% off your subtotal. We will verify at confirmation.</p>
+            </fieldset>
+          </fieldset>
+
+          <!-- Step 2 -->
+          <fieldset class="step" data-step="2" hidden>
+            <legend class="sr-only">Itinerary</legend>
+            <div class="row-2">
+              <div class="field">
+                <label for="f-date">Event date <span class="req">required</span></label>
+                <input id="f-date" name="eventDate" type="date" required>
+              </div>
+              <div class="field">
+                <label for="f-time">Arrival time</label>
+                <input id="f-time" name="arrivalTime" type="time">
+              </div>
+            </div>
+            <p class="warn" id="rush-warning" role="alert" hidden>Your event is less than 48 hours away. Please call <a href="tel:+13233664005">(323) 366-4005</a> so we can check availability.</p>
+            <div class="field">
+              <label for="f-guests">Number of guests <span class="req">required</span></label>
+              <input id="f-guests" name="guests" type="number" min="1" inputmode="numeric" required>
+            </div>
+            <div class="field">
+              <label for="f-address">Delivery or event address <span class="req">required</span></label>
+              <input id="f-address" name="address" autocomplete="street-address" required>
+            </div>
+            <div class="field">
+              <label for="f-occasion">Occasion</label>
+              <select id="f-occasion" name="occasion"></select>
+            </div>
+            <p class="fine">48-hour minimum notice. 7-day notice for orders exceeding current inventory.</p>
+          </fieldset>
+
+          <!-- Step 3 -->
+          <fieldset class="step" data-step="3" hidden>
+            <legend class="step-title">Choose your flight</legend>
+            <div class="pick-grid" id="package-picks" role="radiogroup" aria-label="Flight package"></div>
+          </fieldset>
+
+          <!-- Step 4 -->
+          <fieldset class="step" data-step="4" hidden>
+            <legend class="step-title">Choose your destination</legend>
+            <div id="destination-step"></div>
+          </fieldset>
+
+          <!-- Step 5 -->
+          <fieldset class="step" data-step="5" hidden>
+            <legend class="step-title">Upgrade your flight</legend>
+            <div id="upgrade-step"></div>
+            <div class="field">
+              <label for="f-notes">Notes for your flight crew</label>
+              <textarea id="f-notes" name="notes" rows="4" placeholder="Parking, loading dock, allergies, setup time, anything we should know"></textarea>
+            </div>
+          </fieldset>
+
+          <!-- Step 6 -->
+          <fieldset class="step" data-step="6" hidden>
+            <legend class="step-title">Review and board</legend>
+            <dl class="summary" id="summary"></dl>
+            <div class="estimate" id="estimate-full"></div>
+            <p class="fine">Estimate only. Final pricing is confirmed on your boarding pass. All prices subject to change. Gratuity not included.</p>
+            <div id="turnstile" class="turnstile"></div>
+          </fieldset>
+
+          <div class="errors" id="form-errors" role="alert" tabindex="-1"></div>
+
+          <div class="live-estimate" id="live-estimate" hidden aria-live="polite"></div>
+
+          <div class="survey-nav">
+            <button type="button" class="btn btn-outline" id="back-btn">Back</button>
+            <button type="button" class="btn btn-black" id="next-btn">Continue</button>
+          </div>
+        </form>
+
+        <div class="cleared" id="cleared" hidden tabindex="-1">
+          <p class="mono gold">CLEARED FOR TAKEOFF</p>
+          <h3>You are cleared for takeoff</h3>
+          <p class="ref mono" id="cleared-ref"></p>
+          <p id="cleared-email"></p>
+          <p>Questions or changes? Call the hotline at <a href="tel:+13233664005">(323) 366-4005</a> and mention your reference number.</p>
+          <button type="button" class="btn btn-gold" id="again-btn">Book another flight</button>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="side-card hotline">
+          <p class="mono">VOICEFLY HOTLINE</p>
+          <h3>Prefer to talk?</h3>
+          <p>Call our VoiceFly booking line and a flight attendant will help you plan your order.</p>
+          <a class="btn btn-gold" href="tel:+13233664005">(323) 366-4005</a>
+        </div>
+        <div class="side-card">
+          <p class="mono jade">COMMUNITY DISCOUNT</p>
+          <h3>10% off for the community</h3>
+          <p>Nonprofits, schools, and service workers save 10% on every flight. Choose your group in step 1 and we will verify at confirmation.</p>
+        </div>
+        <div class="side-card">
+          <p class="mono jade">BEFORE YOU BOARD</p>
+          <ul class="policy">
+            <li>48-hour minimum notice for all orders.</li>
+            <li>7-day notice for orders exceeding current inventory.</li>
+            <li>Your request is not confirmed until you receive your boarding pass.</li>
+            <li>All prices subject to change. Gratuity not included.</li>
+            <li data-seasonal="holiday">Holiday orders placed before December 15 get priority scheduling.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- 9. FOOTER -->
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <p class="footer-brand">COFFEE DEL MUNDO</p>
+      <p>Local healthy catering. 100% plant-based. 100% local.</p>
+      <p>Roasted and brewed in South Central Los Angeles.</p>
+    </div>
+    <div>
+      <p>South Central Los Angeles, CA</p>
+      <p><a href="mailto:jon@coffeedelmundo.com">jon@coffeedelmundo.com</a></p>
+      <p><a href="https://instagram.com/coffeedelmundoLA" rel="noopener">@coffeedelmundoLA</a></p>
+    </div>
+  </div>
+  <div class="wrap">
+    <p class="legal">© <span id="year">2026</span> Coffee Del Mundo Inc. All prices subject to change. Estimates are not final until confirmed on your boarding pass. Gratuity not included.</p>
+  </div>
+</footer>
+
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+<script type="module" src="survey.js"></script>
+</body>
+</html>

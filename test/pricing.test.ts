@@ -1,0 +1,112 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { estimate, startingQuantities, recommendedPackage, bottleRate, money } from "../src/pricing";
+import { validateBooking } from "../src/validate";
+
+const base = { orgType: "business" as const, qty: {}, addons: {}, menuBoard: false };
+
+test("charter check values", () => {
+  assert.equal(estimate({ ...base, package: "charter", guests: 75 }).totalCents, 77500);
+  assert.equal(estimate({ ...base, package: "charter", guests: 100 }).totalCents, 95000);
+  assert.equal(estimate({ ...base, package: "charter", guests: 150 }).totalCents, 130000);
+  assert.equal(estimate({ ...base, package: "charter", guests: 20 }).totalCents, 77500, "75 guest minimum");
+  assert.equal(estimate({ ...base, package: "h3", guests: 100 }).totalCents, 95000);
+  const big = estimate({ ...base, package: "charter", guests: 200 });
+  assert.equal(big.customQuote, true);
+  assert.equal(big.totalLabel, "Custom quote");
+});
+
+test("economy delivery", () => {
+  const one = estimate({ ...base, package: "economy", guests: 10, qty: { c96: 1 } });
+  assert.equal(one.totalCents, 2700 + 2500);
+  assert.equal(one.deliveryStored, "$25.00");
+  const two = estimate({ ...base, package: "economy", guests: 20, qty: { c96: 2 } });
+  assert.equal(two.totalCents, 5400);
+  assert.equal(two.deliveryStored, "Free");
+});
+
+test("business tiers apply to the whole order", () => {
+  assert.equal(bottleRate(50), 700);
+  assert.equal(bottleRate(51), 650);
+  assert.equal(bottleRate(250), 650);
+  assert.equal(bottleRate(251), 625);
+  assert.equal(estimate({ ...base, package: "business", guests: 60, qty: { bottles: 60 } }).totalCents, 60 * 650);
+  const small = estimate({ ...base, package: "business", guests: 10, qty: { bottles: 10 } });
+  assert.equal(small.totalCents, 7000 + 2500);
+});
+
+test("first class delivery threshold", () => {
+  const under = estimate({ ...base, package: "first", guests: 6, qty: { c96: 1, bottles: 5, loaf: 6 } });
+  assert.equal(under.subtotalCents, 2700 + 3500 + 2700);
+  assert.equal(under.delivery.kind, "Quoted");
+  const over = estimate({ ...base, package: "first", guests: 30, qty: { c96: 1, bottles: 24, loaf: 30 } });
+  assert.equal(over.delivery.kind, "Free");
+});
+
+test("first class loaf snaps to steps of 6", () => {
+  const e = estimate({ ...base, package: "first", guests: 10, qty: { bottles: 8, loaf: 7 } });
+  assert.equal(e.lines.find((l) => l.label.includes("loaf"))?.qty, 12);
+});
+
+test("community discount is 10% of subtotal, before delivery, to the cent", () => {
+  const e = estimate({ ...base, orgType: "school", package: "economy", guests: 5, qty: { c96: 1 }, addons: { loaf: 3 } });
+  // 27 + 13.50 = 40.50 → discount 4.05, delivery 25
+  assert.equal(e.subtotalCents, 4050);
+  assert.equal(e.discountCents, 405);
+  assert.equal(e.totalCents, 4050 - 405 + 2500);
+});
+
+test("add-ons and menu board only where allowed", () => {
+  const c = estimate({ ...base, package: "charter", guests: 75, addons: { hours: 2, favors: 10, loaf: 6 }, menuBoard: true });
+  assert.equal(c.totalCents, 77500 + 6000 + 7000 + 2700, "charter menu board is included, not charged");
+  const h3 = estimate({ ...base, package: "h3", guests: 75, addons: { loaf: 6 } });
+  assert.equal(h3.totalCents, 77500, "h3 has no loaf add-on");
+  const e = estimate({ ...base, package: "economy", guests: 24, qty: { c96: 2 }, menuBoard: true });
+  assert.equal(e.totalCents, 5400 + 7500);
+});
+
+test("holiday packages", () => {
+  assert.equal(estimate({ ...base, package: "h1", guests: 30, qty: { packs: 2 } }).subtotalCents, 38400);
+  const h2 = estimate({ ...base, package: "h2", guests: 40 });
+  assert.equal(h2.subtotalCents, 40000);
+  assert.equal(h2.deliveryStored, "Quoted");
+});
+
+test("starting quantities", () => {
+  assert.deepEqual(startingQuantities("economy", 10), { c96: 2, c25: 0, bottles: 0, loaf: 0, packs: 0 });
+  assert.deepEqual(startingQuantities("economy", 30), { c96: 3, c25: 0, bottles: 0, loaf: 0, packs: 0 });
+  assert.deepEqual(startingQuantities("economy", 81), { c96: 0, c25: 3, bottles: 0, loaf: 0, packs: 0 });
+  assert.equal(startingQuantities("business", 4).bottles, 10);
+  assert.deepEqual(startingQuantities("first", 50), { c96: 1, c25: 0, bottles: 40, loaf: 54, packs: 0 });
+  assert.equal(startingQuantities("h1", 50).packs, 3);
+});
+
+test("recommended package", () => {
+  assert.equal(recommendedPackage(80, "Holiday party", true), "h3");
+  assert.equal(recommendedPackage(30, "Holiday party", true), "h2");
+  assert.equal(recommendedPackage(10, "Holiday party", true), "h1");
+  assert.equal(recommendedPackage(80, "Team meeting", true), "charter");
+  assert.equal(recommendedPackage(25, "", true), "first");
+  assert.equal(recommendedPackage(5, "", true), "economy");
+  assert.equal(recommendedPackage(80, "Holiday party", false), "charter");
+});
+
+test("money formatting", () => {
+  assert.equal(money(130000), "$1,300.00");
+});
+
+test("validation rejects bad input and ignores browser totals", () => {
+  const now = new Date("2026-11-30T20:00:00Z");
+  const good = {
+    name: "Ana Diaz", email: "ana@example.org", orgType: "nonprofit", eventDate: "2026-12-10",
+    guests: 80, address: "123 Main St", package: "charter", origins: ["ethiopia", "mexico"],
+    total: 1, subtotal: 1,
+  };
+  const ok = validateBooking(good, now);
+  assert.equal(ok.ok, true);
+  assert.equal(validateBooking({ ...good, origins: ["ethiopia"] }, now).ok, false);
+  assert.equal(validateBooking({ ...good, email: "nope" }, now).ok, false);
+  assert.equal(validateBooking({ ...good, eventDate: "2026-11-01" }, now).ok, false);
+  assert.equal(validateBooking({ ...good, package: "economy", origins: ["ethiopia"], qty: {} }, now).ok, false);
+  assert.equal(validateBooking({ ...good, package: "business", origins: [], qty: { bottles: 20 } }, now).ok, false, "needs flavor");
+});

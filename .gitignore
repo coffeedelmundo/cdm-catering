@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+public/pricing.js
+email-previews/
+.test-build/
+previews/

@@ -1,0 +1,125 @@
+// Shared catalog: packages, origins, flavors, and the seasonal flag.
+// Imported by the survey (bundled to public/pricing.js) and by functions/api/book.ts.
+
+/** Seasonal switch. Set to false after December to hide the holiday section and holiday packages everywhere. */
+export const HOLIDAY_ENABLED = true;
+
+export const HOTLINE = "(323) 366-4005";
+export const HOTLINE_TEL = "+13233664005";
+
+export type PackageId = "economy" | "business" | "first" | "charter" | "h1" | "h2" | "h3";
+export type OrgType = "business" | "nonprofit" | "school" | "service";
+export type QtyKey = "c96" | "c25" | "bottles" | "loaf" | "packs";
+export type AddonKey = "hours" | "favors" | "loaf";
+
+export interface PackageDef {
+  id: PackageId;
+  name: string;
+  short: string;
+  holiday: boolean;
+  /** Origins: [min, max]; null when the package has no origin choice. */
+  origins: [number, number] | null;
+  coldBrew: boolean;
+  loafFlavors: boolean;
+  setMenu: boolean;
+  quantities: QtyKey[];
+  addons: AddonKey[];
+  menuBoardIncluded: boolean;
+  recommendation: string;
+  priceHint: string;
+}
+
+export const PACKAGES: Record<PackageId, PackageDef> = {
+  economy: {
+    id: "economy", name: "Economy", short: "Hot coffee carafes", holiday: false,
+    origins: [1, 2], coldBrew: false, loafFlavors: false, setMenu: false,
+    quantities: ["c96", "c25"], addons: ["loaf"], menuBoardIncluded: false,
+    recommendation: "Plan one 96 oz carafe for every 12 passengers. For 40 or more, switch to 2.5 gallon dispensers.",
+    priceHint: "96 oz $27 · 2.5 gal $80",
+  },
+  business: {
+    id: "business", name: "Business Class", short: "Bottled cold brew", holiday: false,
+    origins: null, coldBrew: true, loafFlavors: false, setMenu: false,
+    quantities: ["bottles"], addons: ["loaf"], menuBoardIncluded: false,
+    recommendation: "Plan one bottle per passenger. Mix two or more flavors so everyone finds their seat.",
+    priceHint: "From $6.25 per bottle",
+  },
+  first: {
+    id: "first", name: "First Class", short: "Cold brew, hot coffee, and vegan loaf", holiday: false,
+    origins: [1, 2], coldBrew: true, loafFlavors: true, setMenu: false,
+    quantities: ["c96", "c25", "bottles", "loaf"], addons: [], menuBoardIncluded: false,
+    recommendation: "Plan an 80/20 split: cold brew bottles for most passengers, hot coffee for the rest, and a slice of vegan loaf for everyone.",
+    priceHint: "Built from carafes, bottles, and loaf",
+  },
+  charter: {
+    id: "charter", name: "Private Charter", short: "Full service cold brew bar", holiday: false,
+    origins: [2, 2], coldBrew: false, loafFlavors: false, setMenu: true,
+    quantities: [], addons: ["hours", "favors", "loaf"], menuBoardIncluded: true,
+    recommendation: "Best for 75 or more passengers. Our flight attendants run the bar so your team can enjoy the event.",
+    priceHint: "$7 per guest (75 min) + $250 service",
+  },
+  h1: {
+    id: "h1", name: "Holiday Hot Coffee and Pastries", short: "Serves 24 per package", holiday: true,
+    origins: null, coldBrew: false, loafFlavors: true, setMenu: false,
+    quantities: ["packs"], addons: [], menuBoardIncluded: false,
+    recommendation: "One package for every 24 passengers. Great for office mornings and holiday open houses.",
+    priceHint: "$192 per package",
+  },
+  h2: {
+    id: "h2", name: "Holiday Cold Brew and Pastry", short: "One bottle and one pastry per guest", holiday: true,
+    origins: null, coldBrew: true, loafFlavors: true, setMenu: false,
+    quantities: [], addons: [], menuBoardIncluded: false,
+    recommendation: "Every passenger gets a bottle of cold brew and a slice of vegan loaf. Simple, festive, and easy to hand out.",
+    priceHint: "$10 per guest",
+  },
+  h3: {
+    id: "h3", name: "Holiday Private Charter", short: "Full service holiday cold brew bar", holiday: true,
+    origins: [2, 2], coldBrew: false, loafFlavors: false, setMenu: true,
+    quantities: [], addons: ["hours", "favors"], menuBoardIncluded: true,
+    recommendation: "Best for holiday parties of 75 or more. Book before December 15 for priority scheduling.",
+    priceHint: "$7 per guest (75 min) + $250 service",
+  },
+};
+
+export const PACKAGE_ORDER: PackageId[] = ["economy", "business", "first", "charter", "h1", "h2", "h3"];
+
+export function activePackages(): PackageId[] {
+  return PACKAGE_ORDER.filter((id) => HOLIDAY_ENABLED || !PACKAGES[id].holiday);
+}
+
+export const ORIGINS = [
+  { id: "ethiopia", name: "Ethiopia", detail: "Guji", notes: "Blueberry, jasmine, bright citrus" },
+  { id: "el-salvador", name: "El Salvador", detail: "Bean type TBD", notes: "Milk chocolate, caramel, red apple" },
+  { id: "mexico", name: "Mexico", detail: "Bean type TBD", notes: "Cocoa, toasted almond, brown sugar" },
+  { id: "colombia", name: "Colombia", detail: "Bean type TBD", notes: "Panela, cherry, smooth body" },
+  { id: "cameroon", name: "Cameroon", detail: "Longberry", notes: "Dark chocolate, spice, earthy finish" },
+] as const;
+
+export const COLD_BREW_FLAVORS = ["Cafe Da", "Cacao", "Cafe de Olla", "Caramelo"] as const;
+export const LOAF_FLAVORS = ["Sweet Plantain and Banana Nut", "Blueberry", "Lemon", "Seasonal"] as const;
+export const CHARTER_SET_MENU = ["Cafe Da", "Cafe de Olla", "Cacao Blanco", "Caramelo Cacao"] as const;
+
+export const ORG_TYPES: Record<OrgType, string> = {
+  business: "Business",
+  nonprofit: "Nonprofit",
+  school: "School",
+  service: "Service workers",
+};
+
+export const OCCASIONS = [
+  "Team meeting", "Celebration", "Holiday party", "Community event", "Brand activation", "Other",
+] as const;
+
+export const QTY_LABELS: Record<QtyKey, string> = {
+  c96: "96 oz carafe",
+  c25: "2.5 gallon dispenser",
+  bottles: "Cold brew bottle",
+  loaf: "Vegan loaf slice",
+  packs: "Holiday package (serves 24)",
+};
+
+export const ADDON_LABELS: Record<AddonKey, string> = {
+  hours: "Extra flight attendant hour",
+  favors: "Cold brew favor",
+  loaf: "Extra vegan loaf slice",
+};

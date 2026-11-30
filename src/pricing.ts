@@ -1,0 +1,226 @@
+// Shared pricing rules. The browser uses this for the live estimate;
+// functions/api/book.ts uses the same code to reprice every request.
+// All math is done in whole cents to avoid floating point drift.
+
+import {
+  PACKAGES, ADDON_LABELS, QTY_LABELS,
+  type PackageId, type OrgType, type QtyKey, type AddonKey,
+} from "./catalog";
+
+export * from "./catalog";
+
+export const PRICES = {
+  c96: 2700,
+  c25: 8000,
+  bottle: 700,
+  loaf: 450,
+  pack: 19200,
+  h2PerGuest: 1000,
+  charterPerGuest: 700,
+  charterMinGuests: 75,
+  charterServiceFee: 25000,
+  charterCustomQuoteAt: 200,
+  addonHour: 3000,
+  addonFavor: 700,
+  addonLoaf: 450,
+  menuBoard: 7500,
+  smallOrderDelivery: 2500,
+  firstClassFreeDeliveryAt: 15000,
+  communityDiscountRate: 0.1,
+} as const;
+
+/** Business Class bottle rate: the whole order is billed at one tier. */
+export function bottleRate(bottles: number): number {
+  if (bottles >= 251) return 625;
+  if (bottles >= 51) return 650;
+  return 700;
+}
+
+export type Quantities = Record<QtyKey, number>;
+export type Addons = Record<AddonKey, number>;
+
+export interface EstimateInput {
+  package: PackageId;
+  guests: number;
+  orgType: OrgType;
+  qty: Partial<Quantities>;
+  addons: Partial<Addons>;
+  menuBoard: boolean;
+}
+
+export interface Line {
+  label: string;
+  qty: number;
+  unitCents: number;
+  cents: number;
+}
+
+export type DeliveryKind = "amount" | "Free" | "Included" | "Quoted";
+
+export interface Estimate {
+  customQuote: boolean;
+  lines: Line[];
+  subtotalCents: number;
+  discountCents: number;
+  discountApplies: boolean;
+  delivery: { kind: DeliveryKind; cents: number; label: string };
+  totalCents: number;
+  /** Text stored in D1 and shown to people: "$1,234.00" or "Custom quote". */
+  totalLabel: string;
+  /** Text stored in D1: "$25.00", "Free", "Included", or "Quoted". */
+  deliveryStored: string;
+}
+
+export const money = (cents: number): string =>
+  "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const whole = (n: unknown): number => {
+  const v = Math.floor(Number(n));
+  return Number.isFinite(v) && v > 0 ? v : 0;
+};
+
+/**
+ * Keep only the quantities and add-ons the chosen package allows, as whole non-negative numbers.
+ * Loaf quantities for First Class snap up to a multiple of 6 (minimum 6).
+ */
+export function normalize(input: EstimateInput): { qty: Quantities; addons: Addons; menuBoard: boolean } {
+  const def = PACKAGES[input.package];
+  const qty: Quantities = { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 };
+  for (const k of def.quantities) qty[k] = whole(input.qty?.[k]);
+  if (def.quantities.includes("loaf")) qty.loaf = Math.max(6, Math.ceil(qty.loaf / 6) * 6);
+  const addons: Addons = { hours: 0, favors: 0, loaf: 0 };
+  for (const k of def.addons) addons[k] = whole(input.addons?.[k]);
+  const menuBoard = !def.menuBoardIncluded && Boolean(input.menuBoard);
+  return { qty, addons, menuBoard };
+}
+
+export function estimate(input: EstimateInput): Estimate {
+  const def = PACKAGES[input.package];
+  if (!def) throw new Error("Unknown package");
+  const guests = Math.max(1, whole(input.guests));
+  const { qty, addons, menuBoard } = normalize(input);
+  const lines: Line[] = [];
+  const add = (label: string, n: number, unitCents: number) => {
+    if (n > 0) lines.push({ label, qty: n, unitCents, cents: n * unitCents });
+  };
+
+  let delivery: Estimate["delivery"];
+  const isCharter = input.package === "charter" || input.package === "h3";
+
+  if (isCharter && guests >= PRICES.charterCustomQuoteAt) {
+    return {
+      customQuote: true, lines: [], subtotalCents: 0, discountCents: 0,
+      discountApplies: input.orgType !== "business",
+      delivery: { kind: "Included", cents: 0, label: "Included" },
+      totalCents: 0, totalLabel: "Custom quote", deliveryStored: "Included",
+    };
+  }
+
+  switch (input.package) {
+    case "economy":
+      add(QTY_LABELS.c96, qty.c96, PRICES.c96);
+      add(QTY_LABELS.c25, qty.c25, PRICES.c25);
+      break;
+    case "business":
+      add(QTY_LABELS.bottles, qty.bottles, bottleRate(qty.bottles));
+      break;
+    case "first":
+      add(QTY_LABELS.c96, qty.c96, PRICES.c96);
+      add(QTY_LABELS.c25, qty.c25, PRICES.c25);
+      add(QTY_LABELS.bottles, qty.bottles, PRICES.bottle);
+      add(QTY_LABELS.loaf, qty.loaf, PRICES.loaf);
+      break;
+    case "charter":
+    case "h3": {
+      const billed = Math.max(guests, PRICES.charterMinGuests);
+      add(`Charter passengers (${PRICES.charterMinGuests} minimum)`, billed, PRICES.charterPerGuest);
+      add("Charter service fee", 1, PRICES.charterServiceFee);
+      break;
+    }
+    case "h1":
+      add(QTY_LABELS.packs, qty.packs, PRICES.pack);
+      break;
+    case "h2":
+      add("Cold brew and pastry per guest", guests, PRICES.h2PerGuest);
+      break;
+  }
+
+  add(ADDON_LABELS.hours, addons.hours, PRICES.addonHour);
+  add(ADDON_LABELS.favors, addons.favors, PRICES.addonFavor);
+  add(ADDON_LABELS.loaf, addons.loaf, PRICES.addonLoaf);
+  if (menuBoard) add("Custom branded menu board", 1, PRICES.menuBoard);
+
+  const subtotalCents = lines.reduce((s, l) => s + l.cents, 0);
+  const discountApplies = input.orgType !== "business";
+  const discountCents = discountApplies ? Math.round(subtotalCents * PRICES.communityDiscountRate) : 0;
+
+  switch (input.package) {
+    case "economy": {
+      const carafes = qty.c96 + qty.c25;
+      delivery = carafes < 2
+        ? { kind: "amount", cents: PRICES.smallOrderDelivery, label: money(PRICES.smallOrderDelivery) }
+        : { kind: "Free", cents: 0, label: "Free" };
+      break;
+    }
+    case "business":
+      delivery = qty.bottles < 25
+        ? { kind: "amount", cents: PRICES.smallOrderDelivery, label: money(PRICES.smallOrderDelivery) }
+        : { kind: "Free", cents: 0, label: "Free" };
+      break;
+    case "first":
+      delivery = subtotalCents >= PRICES.firstClassFreeDeliveryAt
+        ? { kind: "Free", cents: 0, label: "Free" }
+        : { kind: "Quoted", cents: 0, label: "Quoted at confirmation" };
+      break;
+    case "charter":
+    case "h3":
+      delivery = { kind: "Included", cents: 0, label: "Included" };
+      break;
+    default:
+      delivery = { kind: "Quoted", cents: 0, label: "Quoted at confirmation" };
+  }
+
+  const totalCents = subtotalCents - discountCents + delivery.cents;
+  return {
+    customQuote: false, lines, subtotalCents, discountCents, discountApplies, delivery, totalCents,
+    totalLabel: money(totalCents),
+    deliveryStored: delivery.kind === "amount" ? money(delivery.cents) : delivery.kind,
+  };
+}
+
+/** Which package to mark "Recommended" in step 3. */
+export function recommendedPackage(guests: number, occasion: string, holidayEnabled: boolean): PackageId {
+  const g = whole(guests);
+  if (occasion === "Holiday party" && holidayEnabled) {
+    if (g >= 75) return "h3";
+    if (g >= 25) return "h2";
+    return "h1";
+  }
+  if (g >= 75) return "charter";
+  if (g >= 25) return "first";
+  return "economy";
+}
+
+/** Starting quantities filled in when a package is picked. */
+export function startingQuantities(pkg: PackageId, guests: number): Quantities {
+  const g = Math.max(1, whole(guests));
+  const q: Quantities = { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 };
+  switch (pkg) {
+    case "economy":
+      if (g >= 40) q.c25 = Math.ceil(g / 40);
+      else q.c96 = Math.max(2, Math.ceil(g / 12));
+      break;
+    case "business":
+      q.bottles = Math.max(g, 10);
+      break;
+    case "first":
+      q.c96 = Math.max(1, Math.ceil(Math.ceil(0.2 * g) / 12));
+      q.bottles = Math.ceil(0.8 * g);
+      q.loaf = Math.max(6, Math.ceil(g / 6) * 6);
+      break;
+    case "h1":
+      q.packs = Math.max(1, Math.ceil(g / 24));
+      break;
+  }
+  return q;
+}

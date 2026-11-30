@@ -1,0 +1,183 @@
+# CDM Catering: Book Your Flight
+
+Coffee Del Mundo catering landing page with an embedded six-step booking survey.
+Every request is saved to Cloudflare D1 and triggers two emails through Resend:
+a confirmation to the client and a full notification to the catering team.
+
+The full build spec lives in [`CLAUDE.md`](CLAUDE.md).
+
+## System map
+
+```mermaid
+flowchart LR
+  A[Client on fuelyourmundo.com/catering] -->|fills 6 step survey| B[public/index.html + survey.js]
+  B -->|live estimate| P[(src/pricing.ts<br/>bundled to pricing.js)]
+  B -->|POST api/book + Turnstile token| F[functions/api/book.ts]
+  F --> V[1. Validate fields<br/>src/validate.ts]
+  V --> T[2. Verify Turnstile<br/>challenges.cloudflare.com]
+  T --> R[3. Reprice from quantities<br/>same src/pricing.ts]
+  R --> D[(4. Insert row<br/>D1 cdm_catering.bookings<br/>status = new)]
+  D --> E1[5a. Client confirmation<br/>Resend]
+  D --> E2[5b. Team notification<br/>Resend to TEAM_INBOX<br/>Reply-To = client]
+  E1 --> S[6. Save Resend IDs on row]
+  E2 --> S
+  S --> OK["7. { ok: true, ref: CDM-#### }"]
+  OK --> B
+```
+
+| Piece | Where | Job |
+| --- | --- | --- |
+| Landing page + survey | `public/` | Static HTML, CSS, vanilla JS. No framework. |
+| Shared rules | `src/catalog.ts`, `src/pricing.ts` | Packages, flavors, origins, prices, recommendations, starting quantities. Used by the browser **and** the server. |
+| Validation | `src/validate.ts` | Server side checks on every field. |
+| API | `functions/api/book.ts` | Validate → Turnstile → reprice → D1 insert → emails → save IDs. Never trusts a browser total. |
+| Config | `functions/api/config.ts` | Hands the public Turnstile site key to the page. |
+| Emails | `emails/` | Table based, inline styled, 600px HTML plus plain text. |
+| Storage | `schema.sql` | `bookings` table. |
+
+If an email fails, the booking stays saved and the client still sees their reference number. Failures show up in the Pages Functions logs and as an empty `resend_client_id` / `resend_team_id` on the row.
+
+## Run it locally
+
+```bash
+npm install
+```
+
+```bash
+cp .dev.vars.example .dev.vars
+```
+
+```bash
+npm run db:init:local
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:8788. To test the whole flow without real Turnstile or Resend, uncomment the two mock URLs in `.dev.vars`, then run this in a second terminal before `npm run dev`:
+
+```bash
+npm run mock
+```
+
+Emails are written to `email-previews/` so you can open them in a browser.
+
+```bash
+npm test
+```
+
+Tests cover every pricing rule, the charter check values ($775 / $950 / $1,300), starting quantities, recommendations, and validation.
+
+## Deploy
+
+### 1. GitHub
+
+Create an empty repo named `cdm-catering`, then from this folder:
+
+```bash
+git remote add origin https://github.com/YOUR_ORG/cdm-catering.git
+```
+
+```bash
+git push -u origin main
+```
+
+### 2. Cloudflare D1
+
+```bash
+npx wrangler login
+```
+
+```bash
+npx wrangler d1 create cdm_catering
+```
+
+Paste the printed `database_id` into `wrangler.toml`, commit, then create the table:
+
+```bash
+npm run db:init:remote
+```
+
+### 3. Turnstile
+
+Cloudflare dashboard → Turnstile → Add widget for `fuelyourmundo.com` (and your `*.pages.dev` preview host). Put the **site key** in `wrangler.toml` as `TURNSTILE_SITE_KEY`. Keep the **secret key** for step 5.
+
+### 4. Cloudflare Pages project
+
+Workers & Pages → Create → Pages → Connect to Git → pick `cdm-catering`.
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Build output directory | `public` |
+
+`wrangler.toml` supplies the variables (`FROM_EMAIL`, `TEAM_INBOX`, `TURNSTILE_SITE_KEY`) and the `DB` binding. Because the file exists, Cloudflare treats it as the source of truth for those, so change them in the file, not the dashboard.
+
+### 5. Secrets
+
+```bash
+npx wrangler pages secret put RESEND_API_KEY --project-name cdm-catering
+```
+
+```bash
+npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name cdm-catering
+```
+
+(Or: Pages project → Settings → Variables and Secrets → add both as type **Secret**.) Redeploy after adding them.
+
+### 6. Resend
+
+1. Resend → Domains → Add `coffeedelmundo.com`.
+2. Add the SPF (TXT / MX on `send`) and DKIM (TXT `resend._domainkey`) records it shows to Cloudflare DNS for coffeedelmundo.com. Wait for "Verified".
+3. Resend → API Keys → create a key with **Sending access** for that domain. That is `RESEND_API_KEY`.
+
+### 7. Point fuelyourmundo.com/catering at the site
+
+Cloudflare Pages custom domains attach to a whole hostname, not a path. Pick one:
+
+* **Simplest:** add `catering.fuelyourmundo.com` as the Pages custom domain, and link to it (or redirect `/catering` there) from the main site.
+* **Exact path:** if fuelyourmundo.com is on Cloudflare, add a small Worker on the route `fuelyourmundo.com/catering*` that redirects `/catering` to `/catering/` and proxies `/catering/...` to `cdm-catering.pages.dev/...`. All page assets and API calls use relative paths, so the page works under `/catering/` unchanged.
+
+### 8. Launch test
+
+Submit one test booking per package (7 total) and confirm for each:
+
+- [ ] Row appears in D1: `npx wrangler d1 execute cdm_catering --remote --command "select id, ref, package, total_estimate, resend_client_id, resend_team_id from bookings order by id desc limit 10"`
+- [ ] Client email arrives
+- [ ] Team email arrives at `TEAM_INBOX`
+- [ ] Replying to the team email goes to the client
+
+## Day to day
+
+**Find new requests**
+
+```bash
+npx wrangler d1 execute cdm_catering --remote --command "select ref, event_date, name, package, guests, total_estimate from bookings where status = 'new' order by event_date"
+```
+
+**Mark one confirmed**
+
+```bash
+npx wrangler d1 execute cdm_catering --remote --command "update bookings set status = 'confirmed' where ref = 'CDM-1001'"
+```
+
+**Turn off the holiday section** (after December): set `HOLIDAY_ENABLED = false` in `src/catalog.ts` and push. That hides the Holiday nav link, the holiday section, the holiday policy line, and the three holiday packages in the survey, and the server will reject them. To remove it for good, delete the block between `<!-- 6. HOLIDAY` and `<!-- /HOLIDAY -->` in `public/index.html`.
+
+**Change a price:** edit `PRICES` in `src/pricing.ts`, update the matching text in `public/index.html`, run `npm test`, push.
+
+## Copy and open items
+
+The handover file `CDM_Catering_Menu_Handover.md` and the `design/` artboards were not in the folder when this was built. Copy on the page follows the spec and the CDM Brand Guide; anything marked below should be replaced word for word from the handover:
+
+- Intro paragraphs (section 3)
+- Package descriptions, "What's included" lists, and tag labels
+- Origin tasting notes in `src/catalog.ts` (`ORIGINS`)
+- Footer street address (currently "South Central Los Angeles, CA")
+
+Still open from the spec:
+
+- Bean types for El Salvador, Mexico, and Colombia (`ORIGINS` in `src/catalog.ts`)
+- Real logo export to replace `public/logo.svg` and the text mark in the nav
+- Delivery pricing for First Class under $150 and the holiday drop-off packages (currently "Quoted at confirmation")

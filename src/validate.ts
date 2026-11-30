@@ -1,0 +1,115 @@
+// Server side validation for a booking request. Returns clean, typed data or a list of errors.
+
+import {
+  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED,
+  type PackageId, type OrgType,
+} from "./catalog";
+import { normalize, type Quantities, type Addons } from "./pricing";
+
+export interface Booking {
+  name: string;
+  organization: string;
+  orgType: OrgType;
+  email: string;
+  phone: string;
+  eventDate: string; // YYYY-MM-DD
+  arrivalTime: string; // HH:MM or ""
+  guests: number;
+  address: string;
+  occasion: string;
+  package: PackageId;
+  origins: string[];
+  coldBrewFlavors: string[];
+  loafFlavors: string[];
+  qty: Quantities;
+  addons: Addons;
+  menuBoard: boolean;
+  notes: string;
+  sourcePage: string;
+  turnstileToken: string;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function str(v: unknown, max: number): string {
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
+}
+
+function pickList(v: unknown, allowed: readonly string[]): string[] {
+  if (!Array.isArray(v)) return [];
+  return [...new Set(v.filter((x): x is string => typeof x === "string" && allowed.includes(x)))];
+}
+
+/** Today's date in Los Angeles as YYYY-MM-DD. */
+export function todayPacific(now = new Date()): string {
+  return now.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+}
+
+export function validateBooking(body: any, now = new Date()): { ok: true; data: Booking } | { ok: false; errors: string[] } {
+  const errors: string[] = [];
+  if (!body || typeof body !== "object") return { ok: false, errors: ["Request body must be JSON."] };
+
+  const name = str(body.name, 120);
+  const email = str(body.email, 200).toLowerCase();
+  const orgType = (Object.keys(ORG_TYPES).includes(body.orgType) ? body.orgType : "business") as OrgType;
+  const eventDate = str(body.eventDate, 10);
+  const arrivalTime = str(body.arrivalTime, 5);
+  const guests = Math.floor(Number(body.guests));
+  const address = str(body.address, 300);
+  const occasion = OCCASIONS.includes(body.occasion) ? body.occasion : "";
+  const pkg = body.package as PackageId;
+
+  if (!name) errors.push("Full name is required.");
+  if (!EMAIL_RE.test(email)) errors.push("A valid email is required.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || Number.isNaN(Date.parse(eventDate))) {
+    errors.push("Event date is required.");
+  } else if (eventDate < todayPacific(now)) {
+    errors.push("Event date cannot be in the past.");
+  }
+  if (arrivalTime && !/^\d{2}:\d{2}$/.test(arrivalTime)) errors.push("Arrival time is not valid.");
+  if (!Number.isFinite(guests) || guests < 1 || guests > 10000) errors.push("Number of guests must be at least 1.");
+  if (!address) errors.push("Delivery or event address is required.");
+
+  const def = PACKAGES[pkg];
+  if (!def || (def.holiday && !HOLIDAY_ENABLED)) {
+    errors.push("Please choose a flight package.");
+    return { ok: false, errors };
+  }
+
+  const originIds = ORIGINS.map((o) => o.id) as string[];
+  const origins = def.origins ? pickList(body.origins, originIds) : [];
+  if (def.origins) {
+    const [min, max] = def.origins;
+    if (origins.length < min || origins.length > max) {
+      errors.push(min === max ? `Choose exactly ${min} destinations.` : `Choose ${min} to ${max} destinations.`);
+    }
+  }
+  const coldBrewFlavors = def.coldBrew ? pickList(body.coldBrewFlavors, COLD_BREW_FLAVORS) : [];
+  if (def.coldBrew && coldBrewFlavors.length === 0) errors.push("Choose at least one cold brew flavor.");
+  const loafFlavors = def.loafFlavors ? pickList(body.loafFlavors, LOAF_FLAVORS) : [];
+  if (def.loafFlavors && loafFlavors.length === 0) errors.push("Choose at least one loaf flavor.");
+
+  const { qty, addons, menuBoard } = normalize({
+    package: pkg, guests, orgType, qty: body.qty ?? {}, addons: body.addons ?? {}, menuBoard: body.menuBoard,
+  });
+  const cap = (n: number) => n > 5000;
+  if (Object.values(qty).some(cap) || Object.values(addons).some(cap)) errors.push("A quantity is too large. Please call us for orders this size.");
+  if (pkg === "economy" && qty.c96 + qty.c25 < 1) errors.push("Add at least one carafe.");
+  if (pkg === "business" && qty.bottles < 1) errors.push("Add at least one bottle.");
+  if (pkg === "first" && qty.c96 + qty.c25 + qty.bottles < 1) errors.push("Add at least one carafe or bottle.");
+  if (pkg === "h1" && qty.packs < 1) errors.push("Add at least one holiday package.");
+
+  if (errors.length) return { ok: false, errors };
+  return {
+    ok: true,
+    data: {
+      name, email, orgType, eventDate, arrivalTime, guests, address, occasion,
+      organization: str(body.organization, 160),
+      phone: str(body.phone, 40),
+      package: pkg, origins, coldBrewFlavors, loafFlavors, qty, addons, menuBoard,
+      notes: str(body.notes, 4000),
+      sourcePage: str(body.sourcePage, 300),
+      turnstileToken: str(body.turnstileToken, 4096),
+    },
+  };
+}
