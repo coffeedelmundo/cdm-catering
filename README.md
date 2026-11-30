@@ -105,6 +105,9 @@ Cloudflare dashboard → Turnstile → Add widget for `fuelyourmundo.com` (and y
 
 ### 4. Cloudflare Pages project
 
+> **Current setup:** the Pages project `cdm-catering` is a direct-upload project. Pushes to `main` deploy through `.github/workflows/deploy.yml` (GitHub Actions + wrangler), which needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Manual deploy from a laptop: `npm run deploy -- --project-name cdm-catering --branch main`. The Git-connected steps below are the alternative if the Cloudflare GitHub app is installed later.
+
+
 Workers & Pages → Create → Pages → Connect to Git → pick `cdm-catering`.
 
 | Setting | Value |
