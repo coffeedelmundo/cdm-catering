@@ -33,8 +33,15 @@ CREATE TABLE IF NOT EXISTS bookings (
   delivery TEXT,                         -- amount, "Free", "Included", or "Quoted"
   total_estimate TEXT,                   -- amount or "Custom quote"
   resend_client_id TEXT,
-  resend_team_id TEXT
+  resend_team_id TEXT,
+  quote_json TEXT,                       -- edited quote (lines, delivery, discount, notes)
+  quote_total REAL,
+  quote_status TEXT DEFAULT 'draft',     -- draft, approved
+  quote_approved_at TEXT,
+  resend_quote_id TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_bookings_event_date ON bookings (event_date);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings (status);
+
+-- Databases created before the quote columns existed: run migrations/0002_quotes.sql.

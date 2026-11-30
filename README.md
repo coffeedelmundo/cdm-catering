@@ -153,6 +153,16 @@ Submit one test booking per package (7 total) and confirm for each:
 - [ ] Team email arrives at `TEAM_INBOX`
 - [ ] Replying to the team email goes to the client
 
+
+## Quote workflow
+
+1. A client submits the survey. The booking is saved with status `new`, and the client gets the "boarding pass requested" email.
+2. `TEAM_INBOX` (hello@fuelyourmundo.com and jon@coffeedelmundo.com) gets the full request with a **draft quote** priced from `src/pricing.ts` and a **Review and approve quote** button.
+3. The button opens `/quote?ref=CDM-####&t=...`, a private page (signed with `QUOTE_SIGNING_SECRET`) where you can edit line items, discount, delivery and notes for finance. **Save draft** keeps changes.
+4. **Approve and send to finance** emails the final quote to `QUOTE_APPROVAL_TO` (jon@ and joel@coffeedelmundo.com), with Reply-To set to the client, and marks the booking `quoted`. Finance creates the invoice separately. The client is not emailed by this step.
+
+Approving again later sends a revised quote. Discounts are stored as a dollar amount, so if you add lines to a discounted quote, update the discount too.
+
 ## Day to day
 
 **Find new requests**

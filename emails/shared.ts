@@ -10,6 +10,8 @@ export interface EmailContext {
   createdAt: string; // ISO
   booking: Booking;
   est: Estimate;
+  /** Private link to review, edit and approve the draft quote (team email only). */
+  reviewUrl?: string;
 }
 
 export const C = {

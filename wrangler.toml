@@ -3,13 +3,16 @@
 # Secrets (RESEND_API_KEY, TURNSTILE_SECRET_KEY) are NOT stored here:
 #   npx wrangler pages secret put RESEND_API_KEY
 #   npx wrangler pages secret put TURNSTILE_SECRET_KEY
+#   npx wrangler pages secret put QUOTE_SIGNING_SECRET   (any long random string)
 name = "cdm-catering"
 pages_build_output_dir = "public"
 compatibility_date = "2026-11-01"
 
 [vars]
 FROM_EMAIL = "Fuel Your Mundo Catering <hello@fuelyourmundo.com>"
-TEAM_INBOX = "hello@fuelyourmundo.com"
+TEAM_INBOX = "hello@fuelyourmundo.com,jon@coffeedelmundo.com"
+# Approved quotes go here so finance can create the invoice.
+QUOTE_APPROVAL_TO = "jon@coffeedelmundo.com,joel@coffeedelmundo.com"
 # Turnstile widget "CDM Catering booking" (public site key).
 TURNSTILE_SITE_KEY = "0x4AAAAAAGaEuIEtzyCsRdsw"
 

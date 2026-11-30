@@ -18,9 +18,10 @@ http.createServer((req, res) => {
     if (req.url === "/emails") {
       const msg = JSON.parse(body);
       const id = `mock_${++n}`;
-      const base = `email-previews/${id}-${msg.to.replace(/[^a-z0-9]/gi, "_")}`;
+      const toStr = [].concat(msg.to).join(", ");
+      const base = `email-previews/${id}-${toStr.replace(/[^a-z0-9]/gi, "_").slice(0, 60)}`;
       fs.writeFileSync(base + ".html", msg.html);
-      fs.writeFileSync(base + ".txt", `From: ${msg.from}\nTo: ${msg.to}\nReply-To: ${msg.reply_to}\nSubject: ${msg.subject}\n\n${msg.text}`);
+      fs.writeFileSync(base + ".txt", `From: ${msg.from}\nTo: ${toStr}\nReply-To: ${msg.reply_to}\nSubject: ${msg.subject}\n\n${msg.text}`);
       console.log("email", id, msg.subject);
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify({ id }));

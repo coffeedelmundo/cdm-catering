@@ -8,13 +8,17 @@ import { estimate, PACKAGES, type Estimate } from "../../src/pricing";
 import { clientConfirmation } from "../../emails/client-confirmation";
 import { teamNotification } from "../../emails/team-notification";
 import type { EmailContext } from "../../emails/shared";
+import { signRef, addressList } from "../../src/sign";
 
 interface Env {
   DB: D1Database;
   RESEND_API_KEY: string;
   TURNSTILE_SECRET_KEY: string;
   FROM_EMAIL: string;
+  /** Comma separated: who gets the new booking + draft quote email. */
   TEAM_INBOX: string;
+  /** Signs the private quote review links. */
+  QUOTE_SIGNING_SECRET?: string;
   /** Optional: sender name for the team notification. Defaults to "CDM Bookings <same address as FROM_EMAIL>". */
   TEAM_FROM_EMAIL?: string;
   /** Local testing only: point these at a mock server. Leave unset in production. */
@@ -43,7 +47,7 @@ async function verifyTurnstile(env: Env, token: string, ip: string | null): Prom
 
 async function sendEmail(
   env: Env,
-  msg: { from: string; to: string; reply_to: string; subject: string; html: string; text: string },
+  msg: { from: string; to: string | string[]; reply_to: string; subject: string; html: string; text: string },
 ): Promise<string | null> {
   try {
     const res = await fetch(env.RESEND_API_URL || "https://api.resend.com/emails", {
@@ -133,7 +137,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   // 5. Emails (a failure here never loses the booking)
-  const ctx: EmailContext = { ref, id, createdAt, booking: b, est };
+  const reviewUrl = env.QUOTE_SIGNING_SECRET
+    ? `${new URL(request.url).origin}/quote?ref=${encodeURIComponent(ref)}&t=${await signRef(ref, env.QUOTE_SIGNING_SECRET)}`
+    : undefined;
+  const ctx: EmailContext = { ref, id, createdAt, booking: b, est, reviewUrl };
   const from = env.FROM_EMAIL || "Fuel Your Mundo Catering <hello@fuelyourmundo.com>";
   const sender = bareAddress(from);
   const teamFrom = env.TEAM_FROM_EMAIL || `CDM Bookings <${sender}>`;
@@ -143,7 +150,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const sendAll = async () => {
     const [clientId, teamId] = await Promise.all([
       sendEmail(env, { from, to: b.email, reply_to: sender, ...client }),
-      sendEmail(env, { from: teamFrom, to: env.TEAM_INBOX || sender, reply_to: b.email, ...team }),
+      sendEmail(env, { from: teamFrom, to: addressList(env.TEAM_INBOX, [sender]), reply_to: b.email, ...team }),
     ]);
     // 6. Save Resend IDs
     try {

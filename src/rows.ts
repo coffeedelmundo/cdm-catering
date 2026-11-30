@@ -1,0 +1,21 @@
+// Convert a D1 bookings row back into the Booking shape used by pricing and emails.
+
+import type { Booking } from "./validate";
+import type { OrgType, PackageId } from "./catalog";
+
+const list = (v: unknown): string[] => {
+  try { const a = JSON.parse(String(v ?? "[]")); return Array.isArray(a) ? a.map(String) : []; } catch { return []; }
+};
+
+export function rowToBooking(r: Record<string, any>): Booking {
+  return {
+    name: r.name, organization: r.organization ?? "", orgType: r.org_type as OrgType,
+    email: r.email, phone: r.phone ?? "", eventDate: r.event_date, arrivalTime: r.arrival_time ?? "",
+    guests: Number(r.guests), address: r.address, occasion: r.event_type ?? "",
+    package: r.package as PackageId,
+    origins: list(r.origins), coldBrewFlavors: list(r.cold_brew_flavors), loafFlavors: list(r.loaf_flavors),
+    qty: { c96: r.qty_c96 ?? 0, c25: r.qty_c25 ?? 0, bottles: r.qty_bottles ?? 0, loaf: r.qty_loaf ?? 0, packs: r.qty_packs ?? 0 },
+    addons: { hours: r.addon_hours ?? 0, favors: r.addon_favors ?? 0, loaf: r.addon_loaf ?? 0 },
+    menuBoard: Boolean(r.menu_board), notes: r.notes ?? "", sourcePage: r.source_page ?? "", turnstileToken: "",
+  };
+}

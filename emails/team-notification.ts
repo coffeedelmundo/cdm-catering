@@ -8,7 +8,7 @@ import { todayPacific } from "../src/validate";
 
 export function teamSubject(ctx: EmailContext): string {
   const b = ctx.booking;
-  return `New booking ${ctx.ref}: ${packageName(b)}, ${b.guests} guests, ${dayMonD(b.eventDate)}`;
+  return `New booking ${ctx.ref}: ${packageName(b)}, ${b.guests} guests, ${dayMonD(b.eventDate)} (draft quote ready)`;
 }
 
 export function leadDays(eventDate: string, now: Date): number {
@@ -73,6 +73,13 @@ ${wordmark()}
 <h1 style="margin:0;font-family:${FONT};font-size:24px;line-height:1.25;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${C.white};">${esc(packageName(b))}, ${b.guests} guests, ${esc(dayMonD(b.eventDate))}</h1>
 </td></tr>
 <tr><td style="padding:20px 32px 0;">${flags}</td></tr>
+${ctx.reviewUrl ? `<tr><td style="padding:12px 32px 4px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:2px solid ${C.gold};border-radius:8px;"><tr><td style="padding:16px 18px;">
+<p style="margin:0 0 6px;font-family:${MONO};font-size:12px;letter-spacing:2px;color:${C.jade};">DRAFT QUOTE READY</p>
+<p style="margin:0 0 12px;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.black};">Check the draft below. Adjust anything you need, then approve it to send the final quote to finance.</p>
+${button(ctx.reviewUrl, "Review and approve quote", "gold")}
+</td></tr></table>
+</td></tr>` : ""}
 <tr><td style="padding:8px 32px 0;">
 ${button(replyHref, "Reply to client", "black")}
 ${b.phone ? button(telHref(b.phone), "Call client", "outline") : ""}
@@ -83,7 +90,7 @@ ${sectionHeading("Itinerary")}${kvTable(itinerary)}
 ${sectionHeading("Flight and menu")}${kvTable(menu)}
 ${sectionHeading("Notes from client")}
 <div style="padding:12px 14px;background:${C.alt};border-radius:4px;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.black};white-space:pre-wrap;">${b.notes ? esc(b.notes) : "<em>No notes.</em>"}</div>
-${sectionHeading("Estimated total")}${kvTable(est)}
+${sectionHeading("Draft quote")}${kvTable(est)}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="padding:12px 0;font-family:${FONT};font-size:16px;font-weight:700;text-transform:uppercase;">Estimated total</td>
 <td align="right" style="padding:12px 0;font-family:${MONO};font-size:20px;font-weight:700;color:${C.jade};">${esc(total)}</td>
@@ -107,7 +114,7 @@ ${kvTable(footer)}
     `ITINERARY`, kvText(itinerary), ``,
     `FLIGHT AND MENU`, kvText(menu), ``,
     `NOTES FROM CLIENT`, b.notes || "No notes.", ``,
-    `ESTIMATED TOTAL`, kvText(est), `Estimated total: ${total}`, ``,
+    `DRAFT QUOTE`, kvText(est), `Estimated total: ${total}`, ctx.reviewUrl ? `Review and approve: ${ctx.reviewUrl}` : ``, ``,
     kvText(footer),
   ].filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n");
 
