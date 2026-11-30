@@ -154,6 +154,14 @@ Submit one test booking per package (7 total) and confirm for each:
 - [ ] Replying to the team email goes to the client
 
 
+## Inquiries page
+
+Every request and unfinished lead is at **/admin** (for example https://fuelyourmundo.com/admin). Sign in with username `cdm` and the `ADMIN_PASSWORD` secret set in Cloudflare (change it with `npx wrangler pages secret put ADMIN_PASSWORD --project-name cdm-catering`).
+
+* **Catering requests:** newest first, with client, contact, event, flight, budget, total and quote status. **Review quote** opens the quote page. **Resend emails** sends the client confirmation and team notification again.
+* **Started, not finished:** people who entered their email but never submitted.
+* **Download CSV:** all requests as a spreadsheet.
+
 ## Budget guidance and early leads
 
 * Step 1 asks for email first. When the passenger continues past step 1 (and again after step 2), the survey saves them to the `leads` table through `functions/api/lead.ts`, so you keep the contact even if they never finish. `leads.booking_ref` is filled in once they submit a full booking.
