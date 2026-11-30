@@ -224,3 +224,52 @@ export function startingQuantities(pkg: PackageId, guests: number): Quantities {
   }
   return q;
 }
+
+/** Estimated cost of a package at its starting quantities for this guest count (what step 3 shows). */
+export function packageStartEstimate(pkg: PackageId, guests: number, orgType: OrgType): Estimate {
+  return estimate({ package: pkg, guests, orgType, qty: startingQuantities(pkg, guests), addons: {}, menuBoard: false });
+}
+
+/** Does an estimate fit under a budget ceiling? Custom quotes only fit an open budget. */
+export function fitsBudget(est: Estimate, maxCents: number | null): boolean {
+  if (maxCents === null) return true;
+  if (est.customQuote) return false;
+  return est.totalCents <= maxCents;
+}
+
+/** Fallback order when the ideal package is over budget: step down a tier at a time. */
+const STEP_DOWN: Record<PackageId, PackageId[]> = {
+  charter: ["charter", "first", "business", "economy"],
+  first: ["first", "business", "economy"],
+  business: ["business", "economy"],
+  economy: ["economy"],
+  h3: ["h3", "h2", "h1", "economy"],
+  h2: ["h2", "h1", "economy"],
+  h1: ["h1", "economy"],
+};
+
+export interface BudgetAdvice {
+  recommended: PackageId;
+  /** The package we would pick with no budget limit. */
+  ideal: PackageId;
+  /** True when even the recommended package is over budget. */
+  overBudget: boolean;
+}
+
+/**
+ * Recommend the best package for the guest count and occasion that fits the budget.
+ * With no budget ceiling this is the same as recommendedPackage().
+ */
+export function recommendForBudget(
+  guests: number, occasion: string, holidayEnabled: boolean, orgType: OrgType, maxCents: number | null,
+): BudgetAdvice {
+  const ideal = recommendedPackage(guests, occasion, holidayEnabled);
+  const g = Math.max(1, whole(guests));
+  for (const pkg of STEP_DOWN[ideal]) {
+    if (fitsBudget(packageStartEstimate(pkg, g, orgType), maxCents)) {
+      return { recommended: pkg, ideal, overBudget: false };
+    }
+  }
+  const cheapest = STEP_DOWN[ideal][STEP_DOWN[ideal].length - 1];
+  return { recommended: cheapest, ideal, overBudget: true };
+}

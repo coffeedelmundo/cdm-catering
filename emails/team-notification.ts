@@ -1,7 +1,7 @@
 // Team notification email: full booking details for the catering team.
 
 import {
-  C, FONT, MONO, esc, dayMonD, longDate, time12, packageName, orgTypeLabel, menuRows,
+  C, FONT, MONO, esc, dayMonD, longDate, time12, packageName, orgTypeLabel, menuRows, budgetLabel,
   estimateRows, totalText, kvTable, kvText, sectionHeading, button, shell, wordmark, type EmailContext,
 } from "./shared";
 import { todayPacific } from "../src/validate";
@@ -44,6 +44,7 @@ export function teamNotification(ctx: EmailContext): { subject: string; html: st
     ["Event date", longDate(b.eventDate)],
     ["Arrival", time12(b.arrivalTime)],
     ["Guests", String(b.guests)],
+    ["Budget", budgetLabel(b)],
     ["Address", b.address],
     ["Occasion", b.occasion || "Not specified"],
   ];

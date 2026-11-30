@@ -5,6 +5,7 @@ import {
   PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, CHARTER_SET_MENU,
   ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
+  BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
 } from "./pricing.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -17,7 +18,7 @@ const ADDON_HINTS = { hours: "$30 per hour", favors: "$7.00 each", loaf: "$4.50 
 
 const blank = () => ({
   name: "", organization: "", email: "", phone: "", orgType: "business",
-  eventDate: "", arrivalTime: "", guests: "", address: "", occasion: "",
+  eventDate: "", arrivalTime: "", guests: "", address: "", occasion: "", budget: "",
   package: null, origins: [], coldBrewFlavors: [], loafFlavors: [],
   qty: { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 },
   addons: { hours: 0, favors: 0, loaf: 0 }, menuBoard: false, notes: "",
@@ -53,6 +54,8 @@ function renderStaticControls() {
     <label class="chip"><input type="radio" name="orgType" value="${id}" ${id === "business" ? "checked" : ""}><span>${esc(label)}</span></label>`).join("");
   $("#f-occasion").innerHTML = `<option value="">Select an occasion</option>` +
     OCCASIONS.map((o) => `<option>${esc(o)}</option>`).join("");
+  $("#budgets").innerHTML = BUDGETS.map((b) => `
+    <label class="chip"><input type="radio" name="budget" value="${b.id}"><span>${esc(b.label)}</span></label>`).join("");
 }
 
 // ---------- Helpers ----------
@@ -93,6 +96,7 @@ function syncFromInputs() {
     if (fd.has(k)) state[k] = String(fd.get(k)).trim();
   }
   state.orgType = fd.get("orgType") || "business";
+  state.budget = fd.get("budget") || "";
 }
 
 function syncToInputs() {
@@ -100,21 +104,54 @@ function syncToInputs() {
     const el = form.elements.namedItem(k);
     if (el) el.value = state[k];
   }
+  form.querySelectorAll('input[name="budget"]').forEach((i) => { i.checked = i.value === state.budget; });
   const org = form.querySelector(`input[name="orgType"][value="${state.orgType}"]`);
   if (org) org.checked = true;
 }
 
 // ---------- Step rendering ----------
 
+function budgetMax() {
+  return budgetById(state.budget)?.maxCents ?? null;
+}
+
 function renderPackages() {
-  const rec = recommendedPackage(guestsNum(), state.occasion, HOLIDAY_ENABLED);
+  const g = guestsNum() || 1;
+  const max = budgetMax();
+  const advice = recommendForBudget(g, state.occasion, HOLIDAY_ENABLED, state.orgType, max);
+  const rec = advice.recommended;
+  const budget = budgetById(state.budget);
+
+  // Guidance banner above the cards.
+  const guide = $("#budget-guide");
+  guide.className = "guide";
+  if (!budget || max === null) {
+    guide.innerHTML = budget
+      ? `With a ${esc(budget.label)} budget, every flight is open to you. For ${g} guests we recommend <strong>${esc(PACKAGES[rec].name)}</strong>.`
+      : "";
+  } else if (advice.overBudget) {
+    const est = packageStartEstimate(rec, g, state.orgType);
+    guide.classList.add("over");
+    guide.innerHTML = `For ${g} guests, our lightest flight starts around <strong>${esc(totalText(est))}</strong>, above your ${esc(budget.label)} budget. You can lower the quantities in the next step, or call <a href="tel:+13233664005">${esc(HOTLINE)}</a> and we will build something that fits.`;
+  } else {
+    guide.classList.add("fits");
+    guide.innerHTML = rec === advice.ideal
+      ? `Good news: <strong>${esc(PACKAGES[rec].name)}</strong> fits your ${esc(budget.label)} budget for ${g} guests. Flights marked "Within budget" all work.`
+      : `For ${g} guests on a ${esc(budget.label)} budget, we recommend <strong>${esc(PACKAGES[rec].name)}</strong>. ${esc(PACKAGES[advice.ideal].name)} is our full experience for a group this size if you can stretch the budget.`;
+  }
+
   $("#package-picks").innerHTML = activePackages().map((id) => {
     const p = PACKAGES[id];
-    return `<button type="button" class="pick ${p.holiday ? "holiday" : ""}" role="radio" aria-checked="${state.package === id}" data-pkg="${id}">
+    const est = packageStartEstimate(id, g, state.orgType);
+    const fits = fitsBudget(est, max);
+    const showFit = max !== null;
+    return `<button type="button" class="pick ${p.holiday ? "holiday" : ""} ${showFit && !fits ? "over" : ""}" role="radio" aria-checked="${state.package === id}" data-pkg="${id}">
       ${id === rec ? `<span class="pick-badge">Recommended</span>` : ""}
       <span class="pick-name">${esc(p.name)}</span>
       <span class="pick-short">${esc(p.short)}</span>
       <span class="pick-price">${esc(p.priceHint)}</span>
+      <span class="pick-est">About ${esc(totalText(est))} for ${g} guests</span>
+      ${showFit ? `<span class="pick-fit ${fits ? "yes" : "no"}">${fits ? "Within budget" : "Over budget"}</span>` : ""}
     </button>`;
   }).join("");
 }
@@ -205,6 +242,7 @@ function renderReview() {
     ["Email", state.email], ["Phone", state.phone || "Not provided"],
     ["Booking for", ORG_TYPES[state.orgType]], ["Event date", state.eventDate],
     ["Arrival", state.arrivalTime || "Not specified"], ["Guests", String(guestsNum())],
+    ["Budget", budgetById(state.budget)?.label ?? "Not given"],
     ["Occasion", state.occasion || "Not specified"], ["Flight", p.name],
   ];
   if (p.origins) rows.push(["Destinations", originNames.join(", ")]);
@@ -225,7 +263,14 @@ function renderLiveEstimate() {
   const est = currentEstimate();
   if (!est || step < 3 || step === 6) { box.hidden = true; return; }
   box.hidden = false;
-  box.innerHTML = `<span>Estimated total</span><span>${esc(totalText(est))}</span>`;
+  const budget = budgetById(state.budget);
+  const max = budgetMax();
+  const over = max !== null && !fitsBudget(est, max);
+  box.classList.toggle("over", over);
+  const note = max === null ? "" : over
+    ? `<small>Above your ${esc(budget.label)} budget. Try lowering quantities or add-ons.</small>`
+    : `<small>Within your ${esc(budget.label)} budget.</small>`;
+  box.innerHTML = `<span>Estimated total${note}</span><span>${esc(totalText(est))}</span>`;
 }
 
 function showStep(n, focus = true) {
@@ -274,6 +319,7 @@ function validateStep(n) {
     markInvalid("eventDate", badDate); markInvalid("guests", badGuests); markInvalid("address", !state.address);
     if (badDate) errs.push("Please choose an event date that is today or later.");
     if (badGuests) errs.push("Number of guests must be at least 1.");
+    if (!state.budget) errs.push("Please choose a budget range, or pick \"Not sure yet\".");
     if (!state.address) errs.push("Please enter the delivery or event address.");
   }
   if (n === 3 && !state.package) errs.push("Please choose a flight package.");
@@ -464,9 +510,20 @@ form.addEventListener("keydown", (e) => {
   }
 });
 
+// Save the passenger as a lead as soon as we have their email, in case they stop part way.
+function saveLead() {
+  const lead = {
+    email: state.email, name: state.name, organization: state.organization, phone: state.phone,
+    orgType: state.orgType, budget: state.budget, guests: guestsNum() || undefined,
+    eventDate: state.eventDate || undefined, sourcePage: location.href,
+  };
+  fetch("api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(lead), keepalive: true }).catch(() => {});
+}
+
 $("#next-btn").addEventListener("click", () => {
   syncFromInputs();
   if (!validateStep(step)) return;
+  if (step === 1 || step === 2) saveLead();
   if (step === 6) submit();
   else showStep(step + 1);
 });

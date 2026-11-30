@@ -123,3 +123,19 @@ export const ADDON_LABELS: Record<AddonKey, string> = {
   favors: "Cold brew favor",
   loaf: "Extra vegan loaf slice",
 };
+
+/** Budget ranges asked in step 2. maxCents drives the budget guidance; null = no ceiling / not sure. */
+export const BUDGETS = [
+  { id: "u300", label: "Under $300", maxCents: 30000 },
+  { id: "300-600", label: "$300 to $600", maxCents: 60000 },
+  { id: "600-1200", label: "$600 to $1,200", maxCents: 120000 },
+  { id: "1200-2500", label: "$1,200 to $2,500", maxCents: 250000 },
+  { id: "2500+", label: "$2,500+", maxCents: null },
+  { id: "unsure", label: "Not sure yet", maxCents: null },
+] as const;
+
+export type BudgetId = (typeof BUDGETS)[number]["id"];
+
+export function budgetById(id: string | null | undefined) {
+  return BUDGETS.find((b) => b.id === id) ?? null;
+}

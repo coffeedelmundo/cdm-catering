@@ -82,8 +82,8 @@ async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: str
       origins, cold_brew_flavors, loaf_flavors,
       qty_c96, qty_c25, qty_bottles, qty_loaf, qty_packs,
       addon_hours, addon_favors, addon_loaf, menu_board, notes,
-      subtotal, discount, delivery, total_estimate
-    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      subtotal, discount, delivery, total_estimate, budget
+    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       temp, createdAt, b.sourcePage || null, b.name, b.organization || null, b.orgType, b.email, b.phone || null,
@@ -93,7 +93,7 @@ async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: str
       b.addons.hours, b.addons.favors, b.addons.loaf, b.menuBoard ? 1 : 0, b.notes || null,
       est.customQuote ? null : est.subtotalCents / 100,
       est.customQuote ? null : est.discountCents / 100,
-      est.deliveryStored, est.totalLabel,
+      est.deliveryStored, est.totalLabel, b.budget || null,
     )
     .run();
   const id = Number(result.meta.last_row_id);
@@ -161,6 +161,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }
     return { clientId, teamId };
   };
+
+  // Mark the early lead (captured after step 1) as converted.
+  try {
+    await env.DB.prepare("UPDATE leads SET booking_ref = ?, updated_at = ? WHERE email = ?").bind(ref, createdAt, b.email).run();
+  } catch (err) {
+    console.error("Lead update failed", err);
+  }
 
   const sent = await sendAll();
   if (!sent.clientId || !sent.teamId) console.error(`Booking ${ref} saved but an email failed`, sent);

@@ -237,8 +237,8 @@
   <div class="wrap">
     <h2>How to Book</h2>
     <ol class="how">
-      <li><span class="how-num">01</span><strong>Request</strong><span>Fill out the boarding pass below. It takes about three minutes.</span></li>
-      <li><span class="how-num">02</span><strong>Choose</strong><span>Pick your flight, destinations, and flavors. Your estimate updates as you go.</span></li>
+      <li><span class="how-num">01</span><strong>Request</strong><span>Start with your email, guest count, and budget. It takes about three minutes.</span></li>
+      <li><span class="how-num">02</span><strong>Choose</strong><span>We show which flights fit your budget. Pick yours and your estimate updates as you go.</span></li>
       <li><span class="how-num">03</span><strong>Confirm</strong><span>A coordinator confirms availability and sends your boarding pass and invoice.</span></li>
     </ol>
 
@@ -255,23 +255,24 @@
           <!-- Step 1 -->
           <fieldset class="step" data-step="1">
             <legend class="sr-only">Passenger</legend>
+            <p class="step-intro">Start with your email so we can send your boarding pass and estimate.</p>
             <div class="field">
-              <label for="f-name">Full name <span class="req">required</span></label>
-              <input id="f-name" name="name" autocomplete="name" required>
-            </div>
-            <div class="field">
-              <label for="f-org">Company or organization</label>
-              <input id="f-org" name="organization" autocomplete="organization">
+              <label for="f-email">Email <span class="req">required</span></label>
+              <input id="f-email" name="email" type="email" autocomplete="email" required>
             </div>
             <div class="row-2">
               <div class="field">
-                <label for="f-email">Email <span class="req">required</span></label>
-                <input id="f-email" name="email" type="email" autocomplete="email" required>
+                <label for="f-name">Full name <span class="req">required</span></label>
+                <input id="f-name" name="name" autocomplete="name" required>
               </div>
               <div class="field">
                 <label for="f-phone">Phone</label>
                 <input id="f-phone" name="phone" type="tel" autocomplete="tel">
               </div>
+            </div>
+            <div class="field">
+              <label for="f-org">Company or organization</label>
+              <input id="f-org" name="organization" autocomplete="organization">
             </div>
             <fieldset class="field">
               <legend>Booking for</legend>
@@ -298,6 +299,11 @@
               <label for="f-guests">Number of guests <span class="req">required</span></label>
               <input id="f-guests" name="guests" type="number" min="1" inputmode="numeric" required>
             </div>
+            <fieldset class="field">
+              <legend>What is your budget? <span class="req">required</span></legend>
+              <div class="chips" id="budgets"></div>
+              <p class="fine" id="budget-hint">We use this to point you to the flights that fit. It is never shared.</p>
+            </fieldset>
             <div class="field">
               <label for="f-address">Delivery or event address <span class="req">required</span></label>
               <input id="f-address" name="address" autocomplete="street-address" required>
@@ -312,6 +318,7 @@
           <!-- Step 3 -->
           <fieldset class="step" data-step="3" hidden>
             <legend class="step-title">Choose your flight</legend>
+            <div class="guide" id="budget-guide" aria-live="polite"></div>
             <div class="pick-grid" id="package-picks" role="radiogroup" aria-label="Flight package"></div>
           </fieldset>
 

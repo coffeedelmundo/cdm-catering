@@ -255,3 +255,18 @@ input[aria-invalid="true"] { border-color: var(--red); }
   .wordmark { font-size: 15px; letter-spacing: .14em; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+/* Budget guidance */
+.step-intro { color: var(--muted); margin-bottom: 16px; }
+.guide { border-radius: 6px; padding: 12px 14px; margin-bottom: 16px; font-size: 15px; background: var(--surface-alt); }
+.guide:empty { display: none; }
+.guide strong { font-weight: 600; }
+.guide.over { background: var(--red-light); border-left: 4px solid var(--red); }
+.guide.fits { border-left: 4px solid var(--jade); }
+.pick-est { display: block; margin-top: 6px; font-family: var(--mono); font-size: 13px; color: var(--black); }
+.pick-fit { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 3px; font: 500 11px/1.6 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.pick-fit.yes { border: 1.5px solid var(--jade); color: var(--jade-text); }
+.pick-fit.no { border: 1.5px solid var(--red); color: var(--red); }
+.pick.over { background: #fafafa; }
+.live-estimate.over span:last-child { color: var(--red); }
+.live-estimate small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }

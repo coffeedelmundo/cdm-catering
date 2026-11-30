@@ -1,7 +1,7 @@
 // Server side validation for a booking request. Returns clean, typed data or a list of errors.
 
 import {
-  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED,
+  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
   type PackageId, type OrgType,
 } from "./catalog";
 import { normalize, type Quantities, type Addons } from "./pricing";
@@ -17,6 +17,8 @@ export interface Booking {
   guests: number;
   address: string;
   occasion: string;
+  /** Budget range id from BUDGETS, or "". */
+  budget: string;
   package: PackageId;
   origins: string[];
   coldBrewFlavors: string[];
@@ -104,6 +106,7 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
     ok: true,
     data: {
       name, email, orgType, eventDate, arrivalTime, guests, address, occasion,
+      budget: budgetById(body.budget) ? String(body.budget) : "",
       organization: str(body.organization, 160),
       phone: str(body.phone, 40),
       package: pkg, origins, coldBrewFlavors, loafFlavors, qty, addons, menuBoard,

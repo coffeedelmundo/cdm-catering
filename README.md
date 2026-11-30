@@ -154,6 +154,18 @@ Submit one test booking per package (7 total) and confirm for each:
 - [ ] Replying to the team email goes to the client
 
 
+## Budget guidance and early leads
+
+* Step 1 asks for email first. When the passenger continues past step 1 (and again after step 2), the survey saves them to the `leads` table through `functions/api/lead.ts`, so you keep the contact even if they never finish. `leads.booking_ref` is filled in once they submit a full booking.
+* Step 2 asks for a budget range (`BUDGETS` in `src/catalog.ts`).
+* Step 3 shows each flight's starting estimate for their guest count, marks it Within budget or Over budget, and recommends the best flight that fits (`recommendForBudget` in `src/pricing.ts`: the guest-based recommendation, stepping down a tier at a time until one fits). Later steps compare the running estimate with the budget.
+
+Find people who started but did not book:
+
+```bash
+npx wrangler d1 execute cdm_catering --remote --command "select email, name, budget, guests, event_date, updated_at from leads where booking_ref is null order by updated_at desc"
+```
+
 ## Quote workflow
 
 1. A client submits the survey. The booking is saved with status `new`, and the client gets the "boarding pass requested" email.

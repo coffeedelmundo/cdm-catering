@@ -9,7 +9,7 @@ import { draftFromEstimate, quoteTotals, sanitizeQuote, type Quote } from "../sr
 import { rowToBooking } from "../src/rows";
 import { verifyRef, addressList } from "../src/sign";
 import { approvedQuote } from "../emails/approved-quote";
-import { esc, orgTypeLabel, longDate, time12, menuRows } from "../emails/shared";
+import { esc, orgTypeLabel, longDate, time12, menuRows, budgetLabel } from "../emails/shared";
 
 interface Env {
   DB: D1Database;
@@ -46,7 +46,7 @@ function page(row: Record<string, any>, q: Quote, ref: string, t: string, approv
   const info: [string, string][] = [
     ["Client", b.organization ? `${b.name}, ${b.organization}` : b.name],
     ["Email", b.email], ["Phone", b.phone || "Not provided"], ["Booking for", orgTypeLabel(b)],
-    ["Event", `${longDate(b.eventDate)}, ${time12(b.arrivalTime)}`], ["Guests", String(b.guests)],
+    ["Event", `${longDate(b.eventDate)}, ${time12(b.arrivalTime)}`], ["Guests", String(b.guests)], ["Budget", budgetLabel(b)],
     ["Address", b.address], ...menuRows(b),
   ];
   const rows = q.lines.map((l) => `<tr>

@@ -38,10 +38,27 @@ CREATE TABLE IF NOT EXISTS bookings (
   quote_total REAL,
   quote_status TEXT DEFAULT 'draft',     -- draft, approved
   quote_approved_at TEXT,
-  resend_quote_id TEXT
+  resend_quote_id TEXT,
+  budget TEXT                            -- budget range id (see BUDGETS in src/catalog.ts)
 );
 
 CREATE INDEX IF NOT EXISTS idx_bookings_event_date ON bookings (event_date);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings (status);
 
--- Databases created before the quote columns existed: run migrations/0002_quotes.sql.
+-- Existing databases: run the files in migrations/ that came after the database was created.
+
+CREATE TABLE IF NOT EXISTS leads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT UNIQUE NOT NULL,
+  name TEXT,
+  organization TEXT,
+  phone TEXT,
+  org_type TEXT,
+  budget TEXT,
+  guests INTEGER,
+  event_date TEXT,
+  source_page TEXT,
+  booking_ref TEXT,                      -- set when the lead submits a full booking
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
