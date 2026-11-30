@@ -133,12 +133,13 @@ npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name cdm-catering
 2. Add the SPF (TXT / MX on `send`) and DKIM (TXT `resend._domainkey`) records it shows to Cloudflare DNS for coffeedelmundo.com. Wait for "Verified".
 3. Resend → API Keys → create a key with **Sending access** for that domain. That is `RESEND_API_KEY`.
 
-### 7. Point fuelyourmundo.com/catering at the site
+### 7. Point fuelyourmundo.com at the site
 
-Cloudflare Pages custom domains attach to a whole hostname, not a path. Pick one:
+DNS for fuelyourmundo.com and coffeedelmundo.com is moving from GoDaddy to Cloudflare (zones already created in the CDM Cloudflare account). The catering site replaces the old fuelyourmundo.com site:
 
-* **Simplest:** add `catering.fuelyourmundo.com` as the Pages custom domain, and link to it (or redirect `/catering` there) from the main site.
-* **Exact path:** if fuelyourmundo.com is on Cloudflare, add a small Worker on the route `fuelyourmundo.com/catering*` that redirects `/catering` to `/catering/` and proxies `/catering/...` to `cdm-catering.pages.dev/...`. All page assets and API calls use relative paths, so the page works under `/catering/` unchanged.
+* Pages project → Custom domains → add `fuelyourmundo.com` and `www.fuelyourmundo.com`.
+* `public/_redirects` sends `/catering` to `/`, so old links and printed materials keep working.
+* Only after the custom domains are attached, change the nameservers for fuelyourmundo.com at GoDaddy to the two Cloudflare nameservers shown on the zone's Overview page.
 
 ### 8. Launch test
 
