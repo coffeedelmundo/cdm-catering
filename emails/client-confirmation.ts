@@ -1,4 +1,4 @@
-// Client confirmation email: "Boarding pass requested".
+// Client confirmation email: "Request received", sent when the survey is submitted.
 
 import {
   C, FONT, MONO, esc, dayMonD, longDate, time12, packageName, destinationsText, orgTypeLabel,
@@ -8,7 +8,7 @@ import {
 import { HOTLINE_TEL } from "../src/catalog";
 
 export function clientSubject(ctx: EmailContext): string {
-  return `Boarding pass requested: ${packageName(ctx.booking)}, ${dayMonD(ctx.booking.eventDate)} (${ctx.ref})`;
+  return `Request received: ${packageName(ctx.booking)}, ${dayMonD(ctx.booking.eventDate)} (${ctx.ref})`;
 }
 
 function passRows(ctx: EmailContext): [string, string][] {
@@ -33,19 +33,19 @@ export function clientConfirmation(ctx: EmailContext): { subject: string; html: 
   const subject = clientSubject(ctx);
 
   const steps = [
-    ["Review", "A CDM coordinator reviews your request and checks availability for your date."],
-    ["Boarding pass", "You receive your boarding pass and invoice by email with final pricing."],
+    ["We reach out", "A member of our team reviews your request, confirms availability for your date, and contacts you soon."],
+    ["Your invoice", "Once the details are set, our team sends your final quote and invoice."],
     ["Takeoff", "Our flight attendants arrive and serve your passengers."],
   ];
 
-  const html = shell(`You are on the list. Reference ${ctx.ref}.`, `
+  const html = shell(`Your request is complete. Reference ${ctx.ref}.`, `
 <tr><td style="background:${C.black};padding:28px 32px;">
 ${wordmark()}
-<p style="margin:24px 0 6px;font-family:${MONO};font-size:12px;letter-spacing:3px;color:${C.gold};">BOARDING PASS REQUESTED</p>
-<h1 style="margin:0;font-family:${FONT};font-size:28px;line-height:1.2;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${C.white};">You are on the list, ${esc(first)}</h1>
+<p style="margin:24px 0 6px;font-family:${MONO};font-size:12px;letter-spacing:3px;color:${C.gold};">REQUEST RECEIVED</p>
+<h1 style="margin:0;font-family:${FONT};font-size:28px;line-height:1.2;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${C.white};">Your request is complete, ${esc(first)}</h1>
 </td></tr>
 <tr><td style="padding:28px 32px 8px;">
-<p style="margin:0 0 12px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.black};">Thank you for choosing Coffee Del Mundo. We received your catering request. <strong>This is not your final confirmation yet.</strong> A coordinator will review the details and send your boarding pass with final pricing.</p>
+<p style="margin:0 0 12px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.black};">Thank you for choosing Coffee Del Mundo. We received your catering request and there is nothing else you need to do right now. <strong>A member of our team will reach out soon</strong> to confirm the details and send your invoice. Your booking is confirmed once you receive it.</p>
 </td></tr>
 <tr><td style="padding:8px 32px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1.5px dashed ${C.jadeBorder};border-radius:8px;">
@@ -83,10 +83,10 @@ ${button(`tel:${HOTLINE_TEL}`, `Call ${HOTLINE}`, "gold")}
 </td></tr>`);
 
   const text = [
-    `BOARDING PASS REQUESTED`,
-    `You are on the list, ${first}`,
+    `REQUEST RECEIVED`,
+    `Your request is complete, ${first}`,
     ``,
-    `Thank you for choosing Coffee Del Mundo. We received your catering request. This is not your final confirmation yet. A coordinator will review the details and send your boarding pass with final pricing.`,
+    `Thank you for choosing Coffee Del Mundo. We received your catering request and there is nothing else you need to do right now. A member of our team will reach out soon to confirm the details and send your invoice. Your booking is confirmed once you receive it.`,
     ``,
     `BOARDING PASS (${ctx.ref})`,
     kvText(passRows(ctx)),

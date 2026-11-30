@@ -401,7 +401,7 @@ async function submit() {
     $(".progress").hidden = true;
     $("#step-label").hidden = true;
     $("#cleared-ref").textContent = `Reference ${out.ref}`;
-    $("#cleared-email").textContent = `A copy of your request is on its way to ${state.email}.`;
+    $("#cleared-email").textContent = `A confirmation with your request details is on its way to ${state.email}.`;
     $("#cleared").hidden = false;
     $("#cleared").focus();
   } catch {
