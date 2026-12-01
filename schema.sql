@@ -41,7 +41,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   resend_quote_id TEXT,
   budget TEXT,                           -- budget range id (see BUDGETS in src/catalog.ts)
   addon_cookies INTEGER DEFAULT 0,
-  cookie_flavors TEXT                    -- JSON array
+  cookie_flavors TEXT,                   -- JSON array
+  charter_menu TEXT                      -- JSON {medium, dark, coffees[], tea} for charters
 );
 
 CREATE INDEX IF NOT EXISTS idx_bookings_event_date ON bookings (event_date);

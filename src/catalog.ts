@@ -53,7 +53,7 @@ export const PACKAGES: Record<PackageId, PackageDef> = {
   },
   charter: {
     id: "charter", name: "Private Charter", short: "Full service cold brew bar", holiday: false,
-    origins: [2, 2], coldBrew: false, loafFlavors: false, setMenu: true,
+    origins: null, coldBrew: false, loafFlavors: false, setMenu: true,
     quantities: [], addons: ["hours", "favors", "loaf", "cookies"], menuBoardIncluded: true,
     recommendation: "Best for 75 or more passengers. Our flight attendants run the bar so your team can enjoy the event.",
     priceHint: "$7 per guest (75 min) + $250 service",
@@ -74,7 +74,7 @@ export const PACKAGES: Record<PackageId, PackageDef> = {
   },
   h3: {
     id: "h3", name: "Holiday Private Charter", short: "Full service holiday cold brew bar", holiday: true,
-    origins: [2, 2], coldBrew: false, loafFlavors: false, setMenu: true,
+    origins: null, coldBrew: false, loafFlavors: false, setMenu: true,
     quantities: [], addons: ["hours", "favors", "cookies"], menuBoardIncluded: true,
     recommendation: "Best for holiday parties of 75 or more. Book before December 15 for priority scheduling.",
     priceHint: "$7 per guest (75 min) + $250 service",
@@ -107,7 +107,40 @@ export const COLD_BREW_INFO: Record<string, { img?: string; origin: string }> = 
 };
 
 export const COOKIE_FLAVORS = ["Mundo Cookie (pecans, chocolate chips, and toffee)", "Chocolate Chip", "Oatmeal Raisin", "Snickerdoodle"] as const;
-export const CHARTER_SET_MENU = ["Cafe Da", "Cafe de Olla", "Cacao Blanco"] as const;
+/**
+ * Private Charter bar menu. Every charter serves hot and cold:
+ * hot = one medium roast and one dark roast (client picks the origin for each),
+ * cold = two coffee drinks and one tea from this list.
+ */
+export interface CharterDrink { id: string; name: string; kind: "coffee" | "tea"; desc: string; img: string }
+export const CHARTER_DRINKS: CharterDrink[] = [
+  { id: "cafe-da", name: "Cafe Da", kind: "coffee", img: "images/charter/cafe-da.jpg",
+    desc: "Our take on a vegan Vietnamese coffee made with vanilla syrup, oat milk, and a coconut condensed milk drizzle." },
+  { id: "cafe-de-olla", name: "Cafe de Olla", kind: "coffee", img: "images/charter/cafe-de-olla.jpg",
+    desc: "Natural brown sugar and cinnamon syrup, oat milk, and a caramel drizzle." },
+  { id: "cacao-blanco", name: "Cacao Blanco", kind: "coffee", img: "images/charter/cacao-blanco.jpg",
+    desc: "Our founder's favorite, made with white chocolate syrup, oat milk, coconut condensed milk, and a cacao drizzle." },
+  { id: "cacao", name: "Cacao", kind: "coffee", img: "images/charter/cacao.jpg",
+    desc: "Natural chocolate syrup, oat milk, and our signature natural cacao drizzle." },
+  { id: "fifty-fifty", name: "50/50", kind: "coffee", img: "images/charter/fifty-fifty.jpg",
+    desc: "Just like the name says: 50% cold brew and 50% oat milk." },
+  { id: "japan-matcha", name: "Japan Matcha", kind: "tea", img: "images/charter/japan-matcha.jpg",
+    desc: "Our ceremonial grade matcha made with natural vanilla, oat milk, and a matcha flavored coconut condensed milk drizzle." },
+  { id: "thailand-tea", name: "Thailand Tea", kind: "tea", img: "images/charter/thailand-tea.jpg",
+    desc: "Traditional Thai tea made with natural vanilla, oat milk, and a coconut condensed milk drizzle." },
+];
+export const CHARTER_COFFEE_PICKS = 2;
+export const CHARTER_TEA_PICKS = 1;
+export const HOT_ROASTS = [
+  { id: "medium", label: "Medium roast" },
+  { id: "dark", label: "Dark roast" },
+] as const;
+
+export interface CharterMenu { medium: string; dark: string; coffees: string[]; tea: string }
+
+export function charterDrinkName(id: string): string {
+  return CHARTER_DRINKS.find((d) => d.id === id)?.name ?? id;
+}
 
 export const ORG_TYPES: Record<OrgType, string> = {
   business: "Business",

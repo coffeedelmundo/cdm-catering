@@ -1,7 +1,7 @@
 // Server side validation for a booking request. Returns clean, typed data or a list of errors.
 
 import {
-  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
+  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_COFFEE_PICKS, CHARTER_TEA_PICKS, type CharterMenu, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
   type PackageId, type OrgType,
 } from "./catalog";
 import { normalize, type Quantities, type Addons } from "./pricing";
@@ -24,6 +24,8 @@ export interface Booking {
   coldBrewFlavors: string[];
   loafFlavors: string[];
   cookieFlavors: string[];
+  /** Private Charter bar menu, or null for other flights. */
+  charterMenu: CharterMenu | null;
   qty: Quantities;
   addons: Addons;
   menuBoard: boolean;
@@ -98,6 +100,21 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
   if (def.loafFlavors && loafFlavors.length === 0 && (pkg !== "first" || qty.loaf > 0)) errors.push("Choose at least one loaf flavor.");
   const cookieFlavors = addons.cookies > 0 ? pickList(body.cookieFlavors, COOKIE_FLAVORS) : [];
   if (addons.cookies > 0 && cookieFlavors.length === 0) errors.push("Choose at least one cookie flavor.");
+  let charterMenu: CharterMenu | null = null;
+  if (def.setMenu) {
+    const cm = body.charterMenu ?? {};
+    const medium = originIds.includes(cm.medium) ? String(cm.medium) : "";
+    const dark = originIds.includes(cm.dark) ? String(cm.dark) : "";
+    const coffeeIds = CHARTER_DRINKS.filter((d) => d.kind === "coffee").map((d) => d.id);
+    const teaIds = CHARTER_DRINKS.filter((d) => d.kind === "tea").map((d) => d.id);
+    const coffees = pickList(cm.coffees, coffeeIds);
+    const tea = teaIds.includes(cm.tea) ? String(cm.tea) : "";
+    if (!medium) errors.push("Choose a destination for your medium roast.");
+    if (!dark) errors.push("Choose a destination for your dark roast.");
+    if (coffees.length !== CHARTER_COFFEE_PICKS) errors.push(`Choose ${CHARTER_COFFEE_PICKS} cold coffee drinks.`);
+    if (CHARTER_TEA_PICKS && !tea) errors.push("Choose a tea.");
+    charterMenu = { medium, dark, coffees, tea };
+  }
   const cap = (n: number) => n > 5000;
   if (Object.values(qty).some(cap) || Object.values(addons).some(cap)) errors.push("A quantity is too large. Please call us for orders this size.");
   if (pkg === "economy" && qty.c96 + qty.c25 < 1) errors.push("Add at least one carafe.");
@@ -113,7 +130,7 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
       budget: budgetById(body.budget) ? String(body.budget) : "",
       organization: str(body.organization, 160),
       phone: str(body.phone, 40),
-      package: pkg, origins, coldBrewFlavors, loafFlavors, cookieFlavors, qty, addons, menuBoard,
+      package: pkg, origins, coldBrewFlavors, loafFlavors, cookieFlavors, charterMenu, qty, addons, menuBoard,
       notes: str(body.notes, 4000),
       sourcePage: str(body.sourcePage, 300),
       turnstileToken: str(body.turnstileToken, 4096),

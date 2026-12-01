@@ -1,6 +1,6 @@
 // Helpers shared by both emails: escaping, date formats, and the booking summary rows.
 
-import { PACKAGES, ORIGINS, ORG_TYPES, CHARTER_SET_MENU, QTY_LABELS, ADDON_LABELS, HOTLINE, budgetById } from "../src/catalog";
+import { PACKAGES, ORIGINS, ORG_TYPES, QTY_LABELS, ADDON_LABELS, HOTLINE, budgetById, charterDrinkName } from "../src/catalog";
 import { money, type Estimate } from "../src/pricing";
 import type { Booking } from "../src/validate";
 
@@ -60,6 +60,10 @@ export function packageName(b: Booking): string {
 }
 
 export function destinationsText(b: Booking): string {
+  if (b.charterMenu) {
+    const o = (id: string) => ORIGINS.find((x) => x.id === id)?.name ?? id;
+    return `${o(b.charterMenu.medium)} (medium roast), ${o(b.charterMenu.dark)} (dark roast)`;
+  }
   if (!b.origins.length) return "Not applicable";
   return b.origins.map((id) => {
     const o = ORIGINS.find((x) => x.id === id);
@@ -80,7 +84,12 @@ export function menuRows(b: Booking): [string, string][] {
   const def = PACKAGES[b.package];
   const rows: [string, string][] = [["Package", def.name]];
   if (def.origins) rows.push(["Destinations", destinationsText(b)]);
-  if (def.setMenu) rows.push(["Set menu", CHARTER_SET_MENU.join(", ")]);
+  if (def.setMenu && b.charterMenu) {
+    const o = (id: string) => ORIGINS.find((x) => x.id === id)?.name ?? id;
+    rows.push(["Hot coffee", `Medium roast: ${o(b.charterMenu.medium)}. Dark roast: ${o(b.charterMenu.dark)}.`]);
+    rows.push(["Cold coffee", b.charterMenu.coffees.map(charterDrinkName).join(", ")]);
+    if (b.charterMenu.tea) rows.push(["Tea", charterDrinkName(b.charterMenu.tea)]);
+  }
   if (def.coldBrew) rows.push(["Cold brew flavors", b.coldBrewFlavors.join(", ")]);
   if (def.loafFlavors) rows.push(["Loaf flavors", b.loafFlavors.join(", ")]);
   for (const k of def.quantities) if (b.qty[k]) rows.push([QTY_LABELS[k], String(b.qty[k])]);

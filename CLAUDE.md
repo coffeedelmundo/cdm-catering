@@ -97,15 +97,15 @@ Show only what the package needs:
 | Economy | up to 2 (min 1) | | | 96 oz, 2.5 gal |
 | Business | | yes | | bottles |
 | First Class | up to 2 (min 1) | yes | yes | 96 oz, 2.5 gal, bottles, loaf |
-| Private Charter | exactly 2 | set menu shown | | |
+| Private Charter | | bar menu (see below) | | |
 | Holiday Hot Coffee and Pastries | | | yes | packages |
 | Holiday Cold Brew and Pastry | | yes | yes | (per guest) |
-| Holiday Private Charter | exactly 2 | set menu shown | | |
+| Holiday Private Charter | | bar menu (see below) | | |
 
 - Origins: Ethiopia, El Salvador, Mexico, Colombia, Cameroon (show tasting notes)
 - Cold brew flavors: Black (no flavor), Cafe Da (Ethiopia), Cacao (El Salvador), Cafe de Olla (Mexico), Cacao Blanco (Nicaragua). Photo tiles from public/images/cold-brew/
 - Loaf flavors: Sweet Plantain and Banana Nut, Blueberry, Lemon, Seasonal
-- Charter set menu: Cafe Da, Cafe de Olla, Cacao Blanco
+- Charter bar menu (`CHARTER_DRINKS` in src/catalog.ts, photos in public/images/charter/): every charter serves hot and cold. Hot: one medium roast and one dark roast, client picks the destination for each. Cold: choose 2 coffee drinks (Cafe Da, Cafe de Olla, Cacao Blanco, Cacao, 50/50) and 1 tea (Japan Matcha, Thailand Tea). Shown as photo cards with descriptions in the survey and in a "Build Your Charter Menu" section under the packages. Stored in `bookings.charter_menu` as JSON.
 - Quantity controls: minus button, number input, plus button (44px touch targets). Loaf moves in steps of 6, minimum 6.
 - Show the package's "Our recommendation" callout from the handover.
 

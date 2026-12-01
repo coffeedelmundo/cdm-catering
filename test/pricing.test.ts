@@ -99,12 +99,16 @@ test("validation rejects bad input and ignores browser totals", () => {
   const now = new Date("2026-11-30T20:00:00Z");
   const good = {
     name: "Ana Diaz", email: "ana@example.org", orgType: "nonprofit", eventDate: "2026-12-10",
-    guests: 80, address: "123 Main St", package: "charter", origins: ["ethiopia", "mexico"],
+    guests: 80, address: "123 Main St", package: "charter",
+    charterMenu: { medium: "ethiopia", dark: "mexico", coffees: ["cafe-da", "cacao"], tea: "japan-matcha" },
     total: 1, subtotal: 1,
   };
   const ok = validateBooking(good, now);
   assert.equal(ok.ok, true);
-  assert.equal(validateBooking({ ...good, origins: ["ethiopia"] }, now).ok, false);
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da"] } }, now).ok, false, "needs 2 coffees");
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, tea: "" } }, now).ok, false, "needs a tea");
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da", "japan-matcha"] } }, now).ok, false, "tea is not a coffee");
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, dark: "" } }, now).ok, false, "needs dark roast");
   assert.equal(validateBooking({ ...good, email: "nope" }, now).ok, false);
   assert.equal(validateBooking({ ...good, eventDate: "2026-11-01" }, now).ok, false);
   assert.equal(validateBooking({ ...good, package: "economy", origins: ["ethiopia"], qty: {} }, now).ok, false);

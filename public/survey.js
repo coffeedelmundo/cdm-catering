@@ -2,7 +2,7 @@
 // Pricing comes from src/pricing.ts (bundled to pricing.js by `npm run build`),
 // the same module the server uses to reprice every request.
 import {
-  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_SET_MENU,
+  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_COFFEE_PICKS, HOT_ROASTS, charterDrinkName,
   ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
@@ -21,6 +21,7 @@ const blank = () => ({
   name: "", organization: "", email: "", phone: "", orgType: "business",
   eventDate: "", arrivalTime: "", guests: "", address: "", occasion: "", budget: "",
   package: null, origins: [], coldBrewFlavors: [], loafFlavors: [], cookieFlavors: [],
+  charterMenu: { medium: "", dark: "", coffees: [], tea: "" },
   qty: { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 },
   addons: { hours: 0, favors: 0, loaf: 0, cookies: 0 }, menuBoard: false, notes: "",
 });
@@ -35,6 +36,15 @@ let submitting = false;
 const form = $("#survey");
 
 // ---------- Static page pieces driven by the catalog ----------
+
+function renderCharterMenu() {
+  const box = $("#charter-drinks");
+  if (!box) return;
+  box.innerHTML = CHARTER_DRINKS.map((d) => `<li class="menu-drink">
+    <img src="${esc(d.img)}" alt="${esc(d.name)}" width="150" height="210" loading="lazy">
+    <span class="tag ${d.kind === "tea" ? "tag-jade" : "tag-red"}">${d.kind === "tea" ? "Tea" : "Cold coffee"}</span>
+    <h4>${esc(d.name)}</h4><p>${esc(d.desc)}</p></li>`).join("");
+}
 
 function renderOriginCards() {
   $("#origin-cards").innerHTML = ORIGINS.map((o, i) => `
@@ -199,6 +209,26 @@ function stepper(group, key, label, hint, value, stepBy = 1, min = 0) {
   </div>`;
 }
 
+// One photo card per bar drink. type: "checkbox" (coffees) or "radio" (tea).
+function drinkCards(kind, type, name, selected, max) {
+  const full = type === "checkbox" && selected.length >= max;
+  return `<div class="drink-grid">${CHARTER_DRINKS.filter((d) => d.kind === kind).map((d) => {
+    const on = type === "checkbox" ? selected.includes(d.id) : selected === d.id;
+    return `<label class="drink-card"><input type="${type}" name="${name}" value="${d.id}" ${on ? "checked" : ""} ${full && !on ? "disabled" : ""}>
+      <img src="${esc(d.img)}" alt="${esc(d.name)}" width="150" height="210" loading="lazy">
+      <span class="drink-name">${esc(d.name)}</span><span class="drink-desc">${esc(d.desc)}</span></label>`;
+  }).join("")}</div>`;
+}
+
+function charterMenuFields() {
+  const cm = state.charterMenu;
+  const roastSelect = (r) => `<div class="field"><label for="f-roast-${r.id}">${esc(r.label)}</label>
+    <select id="f-roast-${r.id}" name="charter_${r.id}"><option value="">Choose a destination</option>${ORIGINS.map((o) => `<option value="${o.id}" ${cm[r.id] === o.id ? "selected" : ""}>${esc(o.name)} (${esc(o.notes)})</option>`).join("")}</select></div>`;
+  return `<fieldset class="field"><legend>Hot coffee: one medium roast and one dark roast</legend><div class="row-2">${HOT_ROASTS.map(roastSelect).join("")}</div></fieldset>
+    <fieldset class="field"><legend>Cold coffee: choose ${CHARTER_COFFEE_PICKS}</legend>${drinkCards("coffee", "checkbox", "charterCoffee", cm.coffees, CHARTER_COFFEE_PICKS)}</fieldset>
+    <fieldset class="field"><legend>Tea: choose 1</legend>${drinkCards("tea", "radio", "charterTea", cm.tea)}</fieldset>`;
+}
+
 function renderDestination() {
   const p = PACKAGES[state.package];
   let html = `<div class="callout"><strong>Our recommendation:</strong> ${esc(p.recommendation)}</div>`;
@@ -206,9 +236,7 @@ function renderDestination() {
     const [min, max] = p.origins;
     html += `<fieldset class="field"><legend>${min === max ? `Choose exactly ${max} destinations` : `Choose up to ${max} destinations`}</legend>${checkboxGroup("origins", ORIGINS, state.origins, max)}</fieldset>`;
   }
-  if (p.setMenu) {
-    html += `<div class="field"><p><strong>Charter set menu</strong></p><ul class="set-menu">${CHARTER_SET_MENU.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>`;
-  }
+  if (p.setMenu) html += charterMenuFields();
   if (p.coldBrew) html += `<fieldset class="field"><legend>Cold brew flavors</legend>${coldBrewTiles(state.coldBrewFlavors)}</fieldset>`;
   if (p.loafFlavors) html += `<fieldset class="field"><legend>Loaf flavors</legend>${checkboxGroup("loafFlavors", LOAF_FLAVORS, state.loafFlavors)}</fieldset>`;
   if (p.quantities.length) {
@@ -282,7 +310,13 @@ function renderReview() {
     ["Occasion", state.occasion || "Not specified"], ["Flight", p.name],
   ];
   if (p.origins) rows.push(["Destinations", originNames.join(", ")]);
-  if (p.setMenu) rows.push(["Set menu", CHARTER_SET_MENU.join(", ")]);
+  if (p.setMenu) {
+    const cm = state.charterMenu;
+    const o = (id) => ORIGINS.find((x) => x.id === id)?.name ?? "";
+    rows.push(["Hot coffee", `Medium: ${o(cm.medium)}, Dark: ${o(cm.dark)}`]);
+    rows.push(["Cold coffee", cm.coffees.map(charterDrinkName).join(", ")]);
+    rows.push(["Tea", charterDrinkName(cm.tea)]);
+  }
   if (p.coldBrew) rows.push(["Cold brew flavors", state.coldBrewFlavors.join(", ")]);
   if (p.loafFlavors) rows.push(["Loaf flavors", state.loafFlavors.join(", ") || "None"]);
   if (state.addons.cookies > 0) rows.push(["Cookies", `${state.addons.cookies}: ${state.cookieFlavors.join(", ")}`]);
@@ -362,6 +396,13 @@ function validateStep(n) {
   if (n === 3 && !state.package) errs.push("Please choose a flight package.");
   if (n === 4) {
     const p = PACKAGES[state.package];
+    if (p.setMenu) {
+      const cm = state.charterMenu;
+      if (!cm.medium) errs.push("Choose a destination for your medium roast.");
+      if (!cm.dark) errs.push("Choose a destination for your dark roast.");
+      if (cm.coffees.length !== CHARTER_COFFEE_PICKS) errs.push(`Choose ${CHARTER_COFFEE_PICKS} cold coffee drinks.`);
+      if (!cm.tea) errs.push("Choose a tea.");
+    }
     if (p.origins) {
       const [min, max] = p.origins;
       if (state.origins.length < min || state.origins.length > max) {
@@ -472,7 +513,16 @@ function restart() {
 
 function onInput(e) {
   const t = e.target;
+  if ($("#form-errors").innerHTML) showErrors([]);
   if (t.closest(".stepper")) return onStepperInput(t);
+  if (t.name === "charter_medium" || t.name === "charter_dark") { state.charterMenu[t.name.slice(8)] = t.value; return; }
+  if (t.name === "charterTea") { state.charterMenu.tea = t.value; return; }
+  if (t.name === "charterCoffee") {
+    state.charterMenu.coffees = $$('input[name="charterCoffee"]:checked', form).map((i) => i.value);
+    const full = state.charterMenu.coffees.length >= CHARTER_COFFEE_PICKS;
+    $$('input[name="charterCoffee"]', form).forEach((i) => { i.disabled = full && !i.checked; });
+    return;
+  }
   if (["origins", "coldBrewFlavors", "loafFlavors", "cookieFlavors"].includes(t.name)) {
     state[t.name] = $$(`input[name="${t.name}"]:checked`, form).map((i) => i.value);
     if (t.name === "origins") renderDestinationKeepFocus(t);
@@ -542,6 +592,7 @@ form.addEventListener("click", (e) => {
     if (state.package !== pick.dataset.pkg) {
       state.package = pick.dataset.pkg;
       state.origins = []; state.coldBrewFlavors = []; state.loafFlavors = []; state.cookieFlavors = [];
+      state.charterMenu = { medium: "", dark: "", coffees: [], tea: "" };
       state.addons = { hours: 0, favors: 0, loaf: 0, cookies: 0 };
       seedQuantities(true);
     }
@@ -592,6 +643,7 @@ $$("[data-pick]").forEach((a) => a.addEventListener("click", () => {
 // ---------- Init ----------
 applySeasonal();
 renderOriginCards();
+renderCharterMenu();
 renderStaticControls();
 $("#f-date").min = todayISO();
 $("#year").textContent = String(new Date().getFullYear());
