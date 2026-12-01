@@ -58,6 +58,7 @@ p { margin: 0 0 12px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px; }
 .mark { display: block; width: 56px; height: auto; }
 .flag { display: inline-block; width: 24px; height: 18px; margin-right: 8px; vertical-align: -2px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); object-fit: cover; }
+.footer-est { font-family: var(--mono); font-size: 12px; letter-spacing: .2em; color: var(--gold) !important; margin-bottom: 12px !important; }
 .footer-logo { display: block; width: 112px; height: auto; margin-bottom: 14px; }
 .wordmark { font: 700 18px/1 var(--head); letter-spacing: .2em; }
 .nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; list-style: none; margin: 0; padding: 0; }
@@ -70,7 +71,7 @@ p { margin: 0 0 12px; }
 .hero h1 { font-size: clamp(52px, 11vw, 120px); letter-spacing: .03em; margin-bottom: 16px; }
 .subline { font-size: clamp(18px, 2.4vw, 22px); max-width: 640px; }
 .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 48px; }
-.stats { list-style: none; padding: 28px 0 0; margin: 0; border-top: 1.5px dashed #555; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.stats { list-style: none; padding: 28px 0 0; margin: 0; border-top: 1.5px dashed #555; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .stat-num { display: block; font: 700 40px/1 var(--head); color: var(--green-haze); letter-spacing: .03em; }
 .stat-label { display: block; margin-top: 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #cfcfd4; }
 
