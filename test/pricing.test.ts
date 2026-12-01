@@ -141,3 +141,10 @@ test("old stored charter menus still read", () => {
   assert.deepEqual(cm?.teas, ["japan-matcha"]);
   assert.deepEqual(cm?.coldOrigins, []);
 });
+
+test("plant milk cartons are $4.50 each, not on charters", () => {
+  const e = estimate({ package: "economy", guests: 12, orgType: "business", qty: { c96: 2 }, addons: { oat: 2, almond: 1, coconut: 1 }, menuBoard: false });
+  assert.equal(e.subtotalCents, 2 * 2700 + 4 * 450);
+  const c = estimate({ package: "charter", guests: 75, orgType: "business", qty: {}, addons: { oat: 3 }, menuBoard: false });
+  assert.equal(c.subtotalCents, 77500, "charter ignores milk cartons");
+});

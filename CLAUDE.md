@@ -115,6 +115,7 @@ Show only what the package needs:
 - Private Charter: extra attendant hours, cold brew favors, extra loaf slices, cookies
 - Holiday Private Charter: extra attendant hours, cold brew favors, cookies
 - Cookies ($4.00 each) on every package
+- Plant milk 32 oz cartons: oat, almond, coconut ($4.50 each) on every package except the two charters
 - Treats by arrival time: before 11 AM pastries only; 11 AM to 3 PM half pastries, half cookies; after 3 PM cookies only. First Class is filled in automatically; other flights show a suggestion with an "Add these" button
 - Custom branded menu board ($75) toggle for every package except the two charters (theirs is included)
 - Notes for your flight crew (free text)
@@ -139,7 +140,7 @@ Put these in `src/pricing.ts` and use the same module in the browser and the fun
 | Holiday Cold Brew and Pastry | $10 × guests | "Quoted at confirmation" |
 | Holiday Private Charter | same as Private Charter | Included |
 
-Add-ons: extra attendant $30/hour, cold brew favors at bottle tiers ($6.50 for 1 to 50, $6.25 for 51 to 200, $6.00 for 201+, by favor count), loaf slices $4.00 each, cookies $4.00 each, menu board $75.
+Add-ons: extra attendant $30/hour, cold brew favors at bottle tiers ($6.50 for 1 to 50, $6.25 for 51 to 200, $6.00 for 201+, by favor count), loaf slices $4.00 each, cookies $4.00 each, oat, almond, or coconut milk $4.50 per 32 oz carton, menu board $75.
 
 Community discount: 10% of the subtotal (before delivery) when the booking is for a nonprofit, school, or service workers. Round to the cent.
 

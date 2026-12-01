@@ -7,7 +7,7 @@ import {
   ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
-  startingAddons, splitTreats, treatMixFor, TREAT_MIX_LABEL,
+  startingAddons, emptyAddons, splitTreats, treatMixFor, TREAT_MIX_LABEL,
 } from "./pricing.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -16,7 +16,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const STEP_NAMES = ["Passenger", "Itinerary", "Flight", "Destination", "Upgrades", "Review and board"];
 const QTY_HINTS = { c96: "$27 · serves 12", c25: "$80 · serves 40", bottles: "", loaf: "$4.00 · steps of 6", packs: "$192 · serves 24" };
-const ADDON_HINTS = { hours: "$30 per hour", favors: "$6.50 / $6.25 / $6.00 by volume", loaf: "$4.00 each", cookies: "$4.00 each" };
+const ADDON_HINTS = { hours: "$30 per hour", favors: "$6.50 / $6.25 / $6.00 by volume", loaf: "$4.00 each", cookies: "$4.00 each", oat: "$4.50 per carton", almond: "$4.50 per carton", coconut: "$4.50 per carton" };
 
 const blank = () => ({
   name: "", organization: "", email: "", phone: "", orgType: "business",
@@ -24,7 +24,7 @@ const blank = () => ({
   package: null, origins: [], originRoasts: {}, coldBrewFlavors: [], loafFlavors: [], cookieFlavors: [],
   charterMenu: { medium: "", dark: "", coldOrigins: [], coffees: [], teas: [] },
   qty: { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 },
-  addons: { hours: 0, favors: 0, loaf: 0, cookies: 0 }, menuBoard: false, notes: "",
+  addons: emptyAddons(), menuBoard: false, notes: "",
 });
 
 let state = blank();
@@ -665,7 +665,7 @@ form.addEventListener("click", (e) => {
       state.package = pick.dataset.pkg;
       state.origins = []; state.originRoasts = {}; state.coldBrewFlavors = []; state.loafFlavors = []; state.cookieFlavors = [];
       state.charterMenu = { medium: "", dark: "", coldOrigins: [], coffees: [], teas: [] };
-      state.addons = { hours: 0, favors: 0, loaf: 0, cookies: 0 };
+      state.addons = emptyAddons();
       seedQuantities(true);
     }
     renderPackages();

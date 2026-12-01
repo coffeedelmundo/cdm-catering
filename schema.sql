@@ -73,3 +73,8 @@ CREATE TABLE IF NOT EXISTS origin_settings (
   keg INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT
 );
+
+-- Plant milk add-ons (migration 0007).
+ALTER TABLE bookings ADD COLUMN addon_oat INTEGER DEFAULT 0;
+ALTER TABLE bookings ADD COLUMN addon_almond INTEGER DEFAULT 0;
+ALTER TABLE bookings ADD COLUMN addon_coconut INTEGER DEFAULT 0;

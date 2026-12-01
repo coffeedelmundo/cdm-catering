@@ -24,6 +24,7 @@ export const PRICES = {
   /** Cold brew favors use bottleRate() tiers by favor count. */
   addonLoaf: 400,
   addonCookie: 400,
+  addonMilk: 450,
   menuBoard: 7500,
   smallOrderDelivery: 2500,
   firstClassFreeDeliveryAt: 15000,
@@ -39,6 +40,7 @@ export function bottleRate(bottles: number): number {
 
 export type Quantities = Record<QtyKey, number>;
 export type Addons = Record<AddonKey, number>;
+export const emptyAddons = (): Addons => ({ hours: 0, favors: 0, loaf: 0, cookies: 0, oat: 0, almond: 0, coconut: 0 });
 
 export interface EstimateInput {
   package: PackageId;
@@ -90,7 +92,7 @@ export function normalize(input: EstimateInput): { qty: Quantities; addons: Addo
   for (const k of def.quantities) qty[k] = whole(input.qty?.[k]);
   // Loaf moves in sixes. It can be 0 when the order uses cookies instead.
   if (def.quantities.includes("loaf")) qty.loaf = Math.ceil(qty.loaf / 6) * 6;
-  const addons: Addons = { hours: 0, favors: 0, loaf: 0, cookies: 0 };
+  const addons: Addons = emptyAddons();
   for (const k of def.addons) addons[k] = whole(input.addons?.[k]);
   const menuBoard = !def.menuBoardIncluded && Boolean(input.menuBoard);
   return { qty, addons, menuBoard };
@@ -151,6 +153,7 @@ export function estimate(input: EstimateInput): Estimate {
   add(ADDON_LABELS.favors, addons.favors, bottleRate(addons.favors));
   add(ADDON_LABELS.loaf, addons.loaf, PRICES.addonLoaf);
   add(ADDON_LABELS.cookies, addons.cookies, PRICES.addonCookie);
+  for (const k of ["oat", "almond", "coconut"] as const) add(ADDON_LABELS[k], addons[k], PRICES.addonMilk);
   if (menuBoard) add("Custom branded menu board", 1, PRICES.menuBoard);
 
   const subtotalCents = lines.reduce((s, l) => s + l.cents, 0);
@@ -232,7 +235,7 @@ export function startingQuantities(pkg: PackageId, guests: number, arrivalTime =
 
 /** Starting add-ons when a package is picked: First Class gets its cookie share of one treat per guest. */
 export function startingAddons(pkg: PackageId, guests: number, arrivalTime = ""): Addons {
-  const a: Addons = { hours: 0, favors: 0, loaf: 0, cookies: 0 };
+  const a: Addons = emptyAddons();
   if (pkg === "first") a.cookies = splitTreats(Math.max(1, whole(guests)), arrivalTime).cookies;
   return a;
 }
