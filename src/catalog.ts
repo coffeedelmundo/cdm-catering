@@ -10,7 +10,7 @@ export const HOTLINE_TEL = "+13233664005";
 export type PackageId = "economy" | "business" | "first" | "charter" | "h1" | "h2" | "h3";
 export type OrgType = "business" | "private" | "wedding" | "nonprofit" | "school" | "government" | "service" | "other";
 export type QtyKey = "c96" | "c25" | "bottles" | "loaf" | "packs";
-export type AddonKey = "hours" | "favors" | "loaf" | "cookies" | "oat" | "almond" | "coconut";
+export type AddonKey = "hours" | "favors" | "loaf" | "cookies" | "oat" | "almond" | "coconut" | "water8" | "water16";
 
 export interface PackageDef {
   id: PackageId;
@@ -33,49 +33,49 @@ export const PACKAGES: Record<PackageId, PackageDef> = {
   economy: {
     id: "economy", name: "Economy", short: "Hot coffee carafes", holiday: false,
     origins: [1, 2], coldBrew: false, loafFlavors: false, setMenu: false,
-    quantities: ["c96", "c25"], addons: ["loaf", "cookies", "oat", "almond", "coconut"], menuBoardIncluded: false,
+    quantities: ["c96", "c25"], addons: ["loaf", "cookies", "oat", "almond", "coconut", "water8", "water16"], menuBoardIncluded: false,
     recommendation: "Plan one 96 oz carafe for every 12 passengers. For 40 or more, switch to 2.5 gallon dispensers.",
     priceHint: "96 oz $27 · 2.5 gal $80",
   },
   business: {
     id: "business", name: "Business Class", short: "Bottled cold brew", holiday: false,
     origins: null, coldBrew: true, loafFlavors: false, setMenu: false,
-    quantities: ["bottles"], addons: ["loaf", "cookies", "oat", "almond", "coconut"], menuBoardIncluded: false,
+    quantities: ["bottles"], addons: ["loaf", "cookies", "oat", "almond", "coconut", "water8", "water16"], menuBoardIncluded: false,
     recommendation: "Plan one bottle per passenger. Mix two or more flavors so everyone finds their seat.",
     priceHint: "From $6.00 per bottle",
   },
   first: {
     id: "first", name: "First Class", short: "Cold brew, hot coffee, and vegan loaf", holiday: false,
     origins: [1, 2], coldBrew: true, loafFlavors: true, setMenu: false,
-    quantities: ["c96", "c25", "bottles", "loaf"], addons: ["cookies", "oat", "almond", "coconut"], menuBoardIncluded: false,
+    quantities: ["c96", "c25", "bottles", "loaf"], addons: ["cookies", "oat", "almond", "coconut", "water8", "water16"], menuBoardIncluded: false,
     recommendation: "Plan a 50/50 split: cold brew bottles for half your passengers, hot coffee for the other half, and one treat per passenger (pastries in the morning, cookies in the afternoon).",
     priceHint: "Built from carafes, bottles, and loaf",
   },
   charter: {
     id: "charter", name: "Private Charter", short: "Full service cold brew bar", holiday: false,
     origins: null, coldBrew: false, loafFlavors: false, setMenu: true,
-    quantities: [], addons: ["hours", "favors", "loaf", "cookies"], menuBoardIncluded: true,
+    quantities: [], addons: ["hours", "favors", "loaf", "cookies", "water8", "water16"], menuBoardIncluded: true,
     recommendation: "Best for 75 or more passengers. Our flight attendants run the bar so your team can enjoy the event.",
     priceHint: "$7 per guest (75 min) + $250 service",
   },
   h1: {
     id: "h1", name: "Holiday Hot Coffee and Pastries", short: "Serves 24 per package", holiday: true,
     origins: null, coldBrew: false, loafFlavors: true, setMenu: false,
-    quantities: ["packs"], addons: ["cookies", "oat", "almond", "coconut"], menuBoardIncluded: false,
+    quantities: ["packs"], addons: ["cookies", "oat", "almond", "coconut", "water8", "water16"], menuBoardIncluded: false,
     recommendation: "One package for every 24 passengers. Great for office mornings and holiday open houses.",
     priceHint: "$192 per package",
   },
   h2: {
     id: "h2", name: "Holiday Cold Brew and Pastry", short: "One bottle and one pastry per guest", holiday: true,
     origins: null, coldBrew: true, loafFlavors: true, setMenu: false,
-    quantities: [], addons: ["cookies", "oat", "almond", "coconut"], menuBoardIncluded: false,
+    quantities: [], addons: ["cookies", "oat", "almond", "coconut", "water8", "water16"], menuBoardIncluded: false,
     recommendation: "Every passenger gets a bottle of cold brew and a slice of vegan loaf. Simple, festive, and easy to hand out.",
     priceHint: "$10 per guest",
   },
   h3: {
     id: "h3", name: "Holiday Private Charter", short: "Full service holiday cold brew bar", holiday: true,
     origins: null, coldBrew: false, loafFlavors: false, setMenu: true,
-    quantities: [], addons: ["hours", "favors", "cookies"], menuBoardIncluded: true,
+    quantities: [], addons: ["hours", "favors", "cookies", "water8", "water16"], menuBoardIncluded: true,
     recommendation: "Best for holiday parties of 75 or more. Book before December 15 for priority scheduling.",
     priceHint: "$7 per guest (75 min) + $250 service",
   },
@@ -249,6 +249,8 @@ export const ADDON_LABELS: Record<AddonKey, string> = {
   loaf: "Extra vegan loaf slice",
   cookies: "Cookie",
   oat: "Oat milk (32 oz carton)",
+  water8: "Purified water, 8 oz bottles (24 pack)",
+  water16: "Purified water, 16.8 oz bottles (24 pack)",
   almond: "Almond milk (32 oz carton)",
   coconut: "Coconut milk (32 oz carton)",
 };

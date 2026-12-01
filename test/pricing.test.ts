@@ -202,3 +202,10 @@ test("CC emails: parsed, deduped, capped, checked", async () => {
   assert.equal(validateBooking({ ...base, ccEmails: "a1@x.com,a2@x.com,a3@x.com,a4@x.com,a5@x.com,a6@x.com" }, now).ok, false, "max 5");
   assert.equal(validateBooking({ ...base }, now).ok, true, "CC is optional");
 });
+
+test("purified water: $12 per 24 pack of 8 oz, $36 per 24 pack of 16.8 oz, on every flight", () => {
+  const e = estimate({ package: "business", guests: 50, orgType: "business", qty: { bottles: 50 }, addons: { water8: 2, water16: 1 }, menuBoard: false });
+  assert.equal(e.subtotalCents, 50 * 650 + 2 * 1200 + 3600);
+  const c = estimate({ package: "charter", guests: 75, orgType: "business", qty: {}, addons: { water16: 2 }, menuBoard: false });
+  assert.equal(c.subtotalCents, 77500 + 7200, "charters can add water too");
+});

@@ -26,6 +26,9 @@ export const PRICES = {
   addonLoaf: 400,
   addonCookie: 400,
   addonMilk: 450,
+  /** Purified drinking water, per 24 pack. */
+  water8Pack: 1200,
+  water16Pack: 3600,
   menuBoard: 7500,
   /** Drop-off delivery: $15 when the subtotal (before discount) is under $150, free at $150 or more. */
   smallOrderDelivery: 1500,
@@ -46,7 +49,7 @@ export type Addons = Record<AddonKey, number>;
 export function includedOatMilk(qty: Partial<Quantities>): number {
   return Math.floor((qty.c96 ?? 0) / 2) + (qty.c25 ?? 0);
 }
-export const emptyAddons = (): Addons => ({ hours: 0, favors: 0, loaf: 0, cookies: 0, oat: 0, almond: 0, coconut: 0 });
+export const emptyAddons = (): Addons => ({ hours: 0, favors: 0, loaf: 0, cookies: 0, oat: 0, almond: 0, coconut: 0, water8: 0, water16: 0 });
 
 export interface EstimateInput {
   package: PackageId;
@@ -168,6 +171,8 @@ export function estimate(input: EstimateInput): Estimate {
   add(ADDON_LABELS.loaf, addons.loaf, PRICES.addonLoaf);
   add(ADDON_LABELS.cookies, addons.cookies, PRICES.addonCookie);
   for (const k of ["oat", "almond", "coconut"] as const) add(ADDON_LABELS[k], addons[k], PRICES.addonMilk);
+  add(ADDON_LABELS.water8, addons.water8, PRICES.water8Pack);
+  add(ADDON_LABELS.water16, addons.water16, PRICES.water16Pack);
   if (menuBoard) add("Custom branded menu board", 1, PRICES.menuBoard);
 
   const subtotalCents = lines.reduce((s, l) => s + l.cents, 0);

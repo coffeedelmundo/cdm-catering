@@ -16,7 +16,7 @@ export const ADMIN_AVAILABILITY: Availability = Object.fromEntries(
 const e = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 const QTY_KEYS: QtyKey[] = ["c96", "c25", "bottles", "loaf", "packs"];
-const ADDON_KEYS: AddonKey[] = ["hours", "favors", "loaf", "cookies", "oat", "almond", "coconut"];
+const ADDON_KEYS: AddonKey[] = ["hours", "favors", "loaf", "cookies", "oat", "almond", "coconut", "water8", "water16"];
 
 function text(id: string, label: string, value: string, attrs = ""): string {
   return `<div><label for="o-${id}">${e(label)}</label><input id="o-${id}" name="o_${id}" value="${e(value)}" ${attrs}></div>`;
@@ -106,7 +106,7 @@ const c=n=>[...f.querySelectorAll('input[name="'+n+'"]:checked')].map(i=>i.value
 const d=PKG[v("o_package")]||{quantities:[],addons:[]};const n=(g,k)=>Number(f.querySelector("#o-"+g+"-"+k)?.value||0);
 const origins=c("o_origin"),originRoasts={};origins.forEach(id=>originRoasts[id]=v("o_roast_"+id));
 const qty={},addons={};["c96","c25","bottles","loaf","packs"].forEach(k=>qty[k]=d.quantities.includes(k)?n("qty",k):0);
-["hours","favors","loaf","cookies","oat","almond","coconut"].forEach(k=>addons[k]=d.addons.includes(k)?n("addon",k):0);
+["hours","favors","loaf","cookies","oat","almond","coconut","water8","water16"].forEach(k=>addons[k]=d.addons.includes(k)?n("addon",k):0);
 return{name:v("o_name"),organization:v("o_organization"),email:v("o_email"),ccEmails:v("o_cc"),phone:v("o_phone"),orgType:v("o_orgType"),
 eventDate:v("o_eventDate"),arrivalTime:v("o_arrivalTime"),guests:Number(v("o_guests")),occasion:v("o_occasion"),address:v("o_address"),zip:v("o_zip"),budget:v("o_budget"),
 package:v("o_package"),origins:d.origins?origins:[],originRoasts,coldBrewFlavors:d.coldBrew?c("o_cb"):[],loafFlavors:d.loafFlavors?c("o_loaf"):[],

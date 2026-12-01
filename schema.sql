@@ -93,3 +93,7 @@ ALTER TABLE bookings ADD COLUMN details_updated_at TEXT;
 
 -- CC emails (migration 0011).
 ALTER TABLE bookings ADD COLUMN cc_emails TEXT;  -- JSON array
+
+-- Water add-ons (migration 0012).
+ALTER TABLE bookings ADD COLUMN addon_water8 INTEGER DEFAULT 0;
+ALTER TABLE bookings ADD COLUMN addon_water16 INTEGER DEFAULT 0;
