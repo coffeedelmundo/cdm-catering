@@ -2,7 +2,7 @@
 // Pricing comes from src/pricing.ts (bundled to pricing.js by `npm run build`),
 // the same module the server uses to reprice every request.
 import {
-  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_SET_MENU,
+  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_SET_MENU,
   ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
@@ -176,6 +176,17 @@ function checkboxGroup(name, items, selected, max) {
   }).join("")}</div>`;
 }
 
+// Cold brew flavor choices as photo tiles.
+function coldBrewTiles(selected) {
+  return `<div class="flavor-grid">${COLD_BREW_FLAVORS.map((f) => {
+    const info = COLD_BREW_INFO[f] || {};
+    const on = selected.includes(f);
+    return `<label class="flavor-tile"><input type="checkbox" name="coldBrewFlavors" value="${esc(f)}" ${on ? "checked" : ""}>
+      <span class="flavor-img">${info.img ? `<img src="${esc(info.img)}" alt="${esc(f)} cold brew bottle" width="80" height="240" loading="lazy">` : `<span class="flavor-noimg" aria-hidden="true"></span>`}</span>
+      <span class="flavor-name">${esc(f)}</span>${info.origin ? `<small>${esc(info.origin)}</small>` : ""}</label>`;
+  }).join("")}</div>`;
+}
+
 function stepper(group, key, label, hint, value, stepBy = 1, min = 0) {
   const id = `q-${group}-${key}`;
   return `<div class="qty-row">
@@ -198,7 +209,7 @@ function renderDestination() {
   if (p.setMenu) {
     html += `<div class="field"><p><strong>Charter set menu</strong></p><ul class="set-menu">${CHARTER_SET_MENU.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>`;
   }
-  if (p.coldBrew) html += `<fieldset class="field"><legend>Cold brew flavors</legend>${checkboxGroup("coldBrewFlavors", COLD_BREW_FLAVORS, state.coldBrewFlavors)}</fieldset>`;
+  if (p.coldBrew) html += `<fieldset class="field"><legend>Cold brew flavors</legend>${coldBrewTiles(state.coldBrewFlavors)}</fieldset>`;
   if (p.loafFlavors) html += `<fieldset class="field"><legend>Loaf flavors</legend>${checkboxGroup("loafFlavors", LOAF_FLAVORS, state.loafFlavors)}</fieldset>`;
   if (p.quantities.length) {
     html += `<fieldset class="field"><legend>Quantities</legend>` + p.quantities.map((k) => {

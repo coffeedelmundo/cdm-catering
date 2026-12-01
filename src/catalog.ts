@@ -97,6 +97,15 @@ export const ORIGINS = [
 
 export const COLD_BREW_FLAVORS = ["Black (no flavor)", "Cafe Da", "Cacao", "Cafe de Olla", "Caramelo"] as const;
 export const LOAF_FLAVORS = ["Sweet Plantain and Banana Nut", "Blueberry", "Lemon", "Seasonal"] as const;
+/** Bottle photo and origin for each cold brew flavor (photos live in public/images/cold-brew/). */
+export const COLD_BREW_INFO: Record<string, { img?: string; origin: string }> = {
+  "Black (no flavor)": { img: "images/cold-brew/black.jpg", origin: "Any origin, unflavored" },
+  "Cafe Da": { img: "images/cold-brew/cafe-da.jpg", origin: "Ethiopia" },
+  "Cacao": { img: "images/cold-brew/cacao.jpg", origin: "El Salvador" },
+  "Cafe de Olla": { img: "images/cold-brew/cafe-de-olla.jpg", origin: "Mexico" },
+  "Caramelo": { origin: "" },
+};
+
 export const COOKIE_FLAVORS = ["Mundo Cookie (pecans, chocolate chips, and toffee)", "Chocolate Chip", "Oatmeal Raisin", "Snickerdoodle"] as const;
 export const CHARTER_SET_MENU = ["Cafe Da", "Cafe de Olla", "Cacao Blanco", "Caramelo Cacao"] as const;
 

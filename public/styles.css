@@ -270,3 +270,21 @@ input[aria-invalid="true"] { border-color: var(--red); }
 .pick.over { background: #fafafa; }
 .live-estimate.over span:last-child { color: var(--red); }
 .live-estimate small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+
+/* Cold brew photos */
+.pkg-img { display: block; width: calc(100% + 48px); max-width: none; height: auto; margin: -24px -24px 16px; border-radius: 8px 8px 0 0; background: #f7f7f7; }
+.flavor-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.flavor-tile { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 6px; border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; background: var(--surface); }
+.flavor-tile input { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--black); }
+.flavor-tile:has(input:checked) { border: 2px solid var(--black); box-shadow: inset 0 0 0 1px var(--black); }
+.flavor-tile:has(input:focus-visible) { outline: 3px solid var(--jade); outline-offset: 2px; }
+.flavor-img { display: flex; align-items: flex-end; justify-content: center; height: 120px; }
+.flavor-img img { height: 120px; width: auto; }
+.flavor-noimg { display: block; width: 40px; height: 100px; border-radius: 6px; background: linear-gradient(#e8d2b0, #c49a6c); }
+.flavor-name { font-weight: 600; font-size: 14px; line-height: 1.2; }
+.flavor-tile small { color: var(--muted); font-size: 12px; }
+.addon-thumb { height: 26px; width: auto; vertical-align: middle; margin-right: 8px; }
+@media (max-width: 720px) {
+  .flavor-grid { grid-template-columns: repeat(3, 1fr); }
+  .pkg-img { width: calc(100% + 40px); margin: -20px -20px 16px; }
+}
