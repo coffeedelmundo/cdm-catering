@@ -78,7 +78,7 @@ ${button(`tel:${HOTLINE_TEL}`, `Call ${HOTLINE}`, "gold")}
 </td></tr>
 <tr><td style="background:${C.black};padding:20px 32px;">
 <p style="margin:0 0 6px;font-family:${FONT};font-size:13px;font-weight:700;letter-spacing:2px;color:${C.white};">COFFEE DEL MUNDO</p>
-<p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:1.5;color:${C.white};">Local healthy catering. 100% plant-based. 100% local.<br>Roasted and brewed in South Central Los Angeles.</p>
+<p style="margin:0 0 6px;font-family:${FONT};font-size:12px;line-height:1.5;color:${C.white};">Black &amp; Latino owned award winning coffee experience. 100% plant-based menu.<br>Roasted and brewed in South Central Los Angeles.</p>
 <p style="margin:0;font-family:${FONT};font-size:11px;line-height:1.5;color:#bbbbbb;">${esc(FINE_PRINT)} 48-hour minimum notice. 7-day notice for orders exceeding current inventory.</p>
 </td></tr>`);
 
@@ -102,7 +102,7 @@ ${button(`tel:${HOTLINE_TEL}`, `Call ${HOTLINE}`, "gold")}
     `Need to change something? Reply to this email or call ${HOTLINE} and mention reference ${ctx.ref}.`,
     ``,
     `Coffee Del Mundo`,
-    `Local healthy catering. 100% plant-based. 100% local.`,
+    `Black & Latino owned award winning coffee experience. 100% plant-based menu.`,
     `Roasted and brewed in South Central Los Angeles.`,
   ].join("\n");
 

@@ -48,7 +48,7 @@ cdm-catering/
 ## Landing page sections (in order)
 
 1. **Nav (black):** CDM mark + "COFFEE DEL MUNDO" wordmark. Links: Destinations, Flights, Holiday, and a gold "Book your flight" button. All link to anchors on the page.
-2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "Local healthy catering. 100% plant-based. 100% local."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Stat strip below a dashed line: 5 single-origin destinations, 100% plant-based, roasted in South Central LA.
+2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "Black & Latino owned award winning coffee experience. 100% plant-based menu."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Stat strip below a dashed line: 5 single-origin destinations, 100% plant-based, roasted in South Central LA.
 3. **Intro:** the three handover paragraphs, max width 640px, bold phrases in jade.
 4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador/Bourbon, Mexico/Catuai, Colombia/Tabi, Cameroon/Longberry) with tasting notes.
 5. **Catering packages (`#flights`):** ticket-tear divider, then four package cards in a 2 by 2 grid: Economy, Business Class, First Class, Private Charter. Each has tag, name, subtitle, description, recommendation callout, what's included, pricing, fine print, and a "Book" button to `#book`. Private Charter is the premium card: black background with gold tag and gold button.
