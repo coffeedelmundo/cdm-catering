@@ -48,8 +48,8 @@ cdm-catering/
 ## Landing page sections (in order)
 
 1. **Nav (black):** CDM mark + "COFFEE DEL MUNDO" wordmark. Links: Destinations, Flights, Holiday, FAQ (`/faq`), and a gold "Book your flight" button. All link to anchors on the page.
-2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "An award winning 100% plant-based coffee experience birthed in South Central, Los Angeles."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Below a dashed line, the three handover intro paragraphs in small text (three columns on desktop, stacked on phones), bold phrases in Green Haze.
-3. **Intro:** now lives in the hero (see above); there is no separate intro section.
+2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "An award winning 100% plant-based coffee experience birthed in South Central, Los Angeles."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link).
+3. **Intro:** removed from the landing page; the three handover paragraphs live on the FAQ page under "Who we are" (bold phrases in jade).
 5b. **Coffee 101 (after the packages and charter menu):** "FLIGHT SCHOOL" divider, two teaser cards (What is cold brew? Why 100% dairy free?) linking to `/faq` anchors, plus a "Read the full FAQ" button.
 4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador/Bourbon, Mexico/Catuai, Colombia/Tabi, Cameroon/Longberry) with tasting notes.
 5. **Catering packages (`#flights`):** ticket-tear divider, then Economy, Business Class, and First Class in a row of three (First Class is the featured "Most popular" card: gold border, gold tag, gold button), with Private Charter on its own full width row below. Each has tag, name, subtitle, description, recommendation callout, what's included, pricing, fine print, and a "Book" button to `#book`. Private Charter is the premium card: black background with gold tag and gold button.
@@ -62,7 +62,7 @@ Must work at phone width: grids stack, sidebar drops below the survey, nav wraps
 
 ## FAQ page (`public/faq.html`, served at `/faq`)
 
-Education is core to the brand. Sections: What is cold brew, Why cold brew coffee, Why 100% dairy free, Why no espresso, What is specialty coffee, What does single origin mean, Which roast should I choose (flavor by roast; light roast has slightly more caffeine per scoop), Booking questions. Linked from the nav, footer, Coffee 101 cards, the charter menu lede, and step 4 of the survey (opens in a new tab so answers are kept).
+Education is core to the brand. Sections: Who we are (the three handover intro paragraphs), What is cold brew, Why cold brew coffee, Why 100% dairy free, Why no espresso, What is specialty coffee, What does single origin mean, Which roast should I choose (flavor by roast; light roast has slightly more caffeine per scoop), Booking questions. Linked from the nav, footer, Coffee 101 cards, the charter menu lede, and step 4 of the survey (opens in a new tab so answers are kept).
 
 ## Booking survey
 
