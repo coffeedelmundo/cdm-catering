@@ -117,7 +117,7 @@ p { margin: 0 0 12px; }
 .fine { font-size: 13px; color: var(--muted); }
 .pkg .btn { margin-top: auto; align-self: flex-start; }
 .learn-band { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.learn { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.learn { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(2, 1fr); max-width: 900px; gap: 16px; }
 .learn li { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; background: var(--white); }
 .learn h3 { font-size: 22px; margin: 0 0 8px; }
 .learn p { color: var(--muted); font-size: 15px; margin: 0 0 12px; }
@@ -268,7 +268,6 @@ input[aria-invalid="true"] { border-color: var(--red); }
 @media (max-width: 960px) {
   .origins { grid-template-columns: repeat(2, 1fr); }
   .grid-3 { grid-template-columns: 1fr; }
-  .learn { grid-template-columns: 1fr 1fr; }
   .pkg-wide { grid-template-columns: 1fr; }
   .book-row { grid-template-columns: 1fr; }
 }

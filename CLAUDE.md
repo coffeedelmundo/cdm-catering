@@ -48,9 +48,9 @@ cdm-catering/
 ## Landing page sections (in order)
 
 1. **Nav (black):** CDM mark + "COFFEE DEL MUNDO" wordmark. Links: Destinations, Flights, Holiday, FAQ (`/faq`), and a gold "Book your flight" button. All link to anchors on the page.
-2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "Black & Latino owned award winning coffee experience. 100% plant-based menu."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Stat strip below a dashed line: 5 single-origin destinations, 100% plant-based, roasted in South Central LA.
+2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "An award winning 100% plant-based coffee experience birthed in South Central, Los Angeles."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Stat strip below a dashed line: 5 single-origin destinations, 100% plant-based, roasted in South Central LA.
 3. **Intro:** the three handover paragraphs, max width 640px, bold phrases in jade.
-3b. **Coffee 101:** "FLIGHT SCHOOL" divider, four teaser cards (What is cold brew? Why 100% dairy free? Why no espresso? What is specialty coffee?) linking to `/faq` anchors, plus a "Read the full FAQ" button.
+3b. **Coffee 101:** "FLIGHT SCHOOL" divider, two teaser cards (What is cold brew? Why 100% dairy free?) linking to `/faq` anchors, plus a "Read the full FAQ" button.
 4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador/Bourbon, Mexico/Catuai, Colombia/Tabi, Cameroon/Longberry) with tasting notes.
 5. **Catering packages (`#flights`):** ticket-tear divider, then Economy, Business Class, and First Class in a row of three (First Class is the featured "Most popular" card: gold border, gold tag, gold button), with Private Charter on its own full width row below. Each has tag, name, subtitle, description, recommendation callout, what's included, pricing, fine print, and a "Book" button to `#book`. Private Charter is the premium card: black background with gold tag and gold button.
 6. **Holiday specials (`#holiday`):** "LIMITED TIME" divider, red holiday banner ("Book before December 15 for priority scheduling"), three red-bordered cards. This section is seasonal; make it easy to remove (one block, or a config flag).
@@ -62,7 +62,7 @@ Must work at phone width: grids stack, sidebar drops below the survey, nav wraps
 
 ## FAQ page (`public/faq.html`, served at `/faq`)
 
-Education is core to the brand. Sections: What is cold brew, Why cold brew coffee, Why 100% dairy free, Why no espresso, What is specialty coffee, What does single origin mean, Booking questions. Linked from the nav, footer, Coffee 101 cards, the charter menu lede, and step 4 of the survey (opens in a new tab so answers are kept).
+Education is core to the brand. Sections: What is cold brew, Why cold brew coffee, Why 100% dairy free, Why no espresso, What is specialty coffee, What does single origin mean, Which roast should I choose (flavor by roast; light roast has slightly more caffeine per scoop), Booking questions. Linked from the nav, footer, Coffee 101 cards, the charter menu lede, and step 4 of the survey (opens in a new tab so answers are kept).
 
 ## Booking survey
 
