@@ -58,7 +58,7 @@ test("community discount is 10% of subtotal, before delivery, to the cent", () =
 
 test("add-ons and menu board only where allowed", () => {
   const c = estimate({ ...base, package: "charter", guests: 75, addons: { hours: 2, favors: 10, loaf: 6 }, menuBoard: true });
-  assert.equal(c.totalCents, 77500 + 6000 + 7000 + 6 * 400, "charter menu board is included, not charged");
+  assert.equal(c.totalCents, 77500 + 6000 + 10 * 650 + 6 * 400, "favors follow bottle tiers; charter menu board is included");
   const h3 = estimate({ ...base, package: "h3", guests: 75, addons: { loaf: 6 } });
   assert.equal(h3.totalCents, 77500, "h3 has no loaf add-on");
   const e = estimate({ ...base, package: "economy", guests: 24, qty: { c96: 2 }, menuBoard: true });

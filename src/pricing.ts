@@ -21,8 +21,9 @@ export const PRICES = {
   charterServiceFee: 25000,
   charterCustomQuoteAt: 200,
   addonHour: 3000,
-  addonFavor: 700,
+  /** Cold brew favors use bottleRate() tiers by favor count. */
   addonLoaf: 400,
+  addonCookie: 400,
   menuBoard: 7500,
   smallOrderDelivery: 2500,
   firstClassFreeDeliveryAt: 15000,
@@ -87,8 +88,9 @@ export function normalize(input: EstimateInput): { qty: Quantities; addons: Addo
   const def = PACKAGES[input.package];
   const qty: Quantities = { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 };
   for (const k of def.quantities) qty[k] = whole(input.qty?.[k]);
-  if (def.quantities.includes("loaf")) qty.loaf = Math.max(6, Math.ceil(qty.loaf / 6) * 6);
-  const addons: Addons = { hours: 0, favors: 0, loaf: 0 };
+  // Loaf moves in sixes. It can be 0 when the order uses cookies instead.
+  if (def.quantities.includes("loaf")) qty.loaf = Math.ceil(qty.loaf / 6) * 6;
+  const addons: Addons = { hours: 0, favors: 0, loaf: 0, cookies: 0 };
   for (const k of def.addons) addons[k] = whole(input.addons?.[k]);
   const menuBoard = !def.menuBoardIncluded && Boolean(input.menuBoard);
   return { qty, addons, menuBoard };
@@ -146,8 +148,9 @@ export function estimate(input: EstimateInput): Estimate {
   }
 
   add(ADDON_LABELS.hours, addons.hours, PRICES.addonHour);
-  add(ADDON_LABELS.favors, addons.favors, PRICES.addonFavor);
+  add(ADDON_LABELS.favors, addons.favors, bottleRate(addons.favors));
   add(ADDON_LABELS.loaf, addons.loaf, PRICES.addonLoaf);
+  add(ADDON_LABELS.cookies, addons.cookies, PRICES.addonCookie);
   if (menuBoard) add("Custom branded menu board", 1, PRICES.menuBoard);
 
   const subtotalCents = lines.reduce((s, l) => s + l.cents, 0);
@@ -202,7 +205,7 @@ export function recommendedPackage(guests: number, occasion: string, holidayEnab
 }
 
 /** Starting quantities filled in when a package is picked. */
-export function startingQuantities(pkg: PackageId, guests: number): Quantities {
+export function startingQuantities(pkg: PackageId, guests: number, arrivalTime = ""): Quantities {
   const g = Math.max(1, whole(guests));
   const q: Quantities = { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 };
   switch (pkg) {
@@ -217,7 +220,8 @@ export function startingQuantities(pkg: PackageId, guests: number): Quantities {
       // 50/50 split: half the guests get hot coffee, half get cold brew bottles.
       q.c96 = Math.max(1, Math.ceil(Math.ceil(0.5 * g) / 12));
       q.bottles = Math.ceil(0.5 * g);
-      q.loaf = Math.max(6, Math.ceil(g / 6) * 6);
+      // One treat per guest; pastries vs cookies follows the arrival time (cookies go in add-ons).
+      q.loaf = splitTreats(g, arrivalTime).loaf;
       break;
     case "h1":
       q.packs = Math.max(1, Math.ceil(g / 24));
@@ -226,9 +230,16 @@ export function startingQuantities(pkg: PackageId, guests: number): Quantities {
   return q;
 }
 
+/** Starting add-ons when a package is picked: First Class gets its cookie share of one treat per guest. */
+export function startingAddons(pkg: PackageId, guests: number, arrivalTime = ""): Addons {
+  const a: Addons = { hours: 0, favors: 0, loaf: 0, cookies: 0 };
+  if (pkg === "first") a.cookies = splitTreats(Math.max(1, whole(guests)), arrivalTime).cookies;
+  return a;
+}
+
 /** Estimated cost of a package at its starting quantities for this guest count (what step 3 shows). */
-export function packageStartEstimate(pkg: PackageId, guests: number, orgType: OrgType): Estimate {
-  return estimate({ package: pkg, guests, orgType, qty: startingQuantities(pkg, guests), addons: {}, menuBoard: false });
+export function packageStartEstimate(pkg: PackageId, guests: number, orgType: OrgType, arrivalTime = ""): Estimate {
+  return estimate({ package: pkg, guests, orgType, qty: startingQuantities(pkg, guests, arrivalTime), addons: startingAddons(pkg, guests, arrivalTime), menuBoard: false });
 }
 
 /** Does an estimate fit under a budget ceiling? Custom quotes only fit an open budget. */
@@ -273,4 +284,37 @@ export function recommendForBudget(
   }
   const cheapest = STEP_DOWN[ideal][STEP_DOWN[ideal].length - 1];
   return { recommended: cheapest, ideal, overBudget: true };
+}
+
+
+/** Which treats to suggest for the arrival time ("HH:MM"). */
+export type TreatMix = "pastries" | "mixed" | "cookies";
+
+export function treatMixFor(arrivalTime: string): TreatMix | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(arrivalTime || "");
+  if (!m) return null;
+  const minutes = Number(m[1]) * 60 + Number(m[2]);
+  if (minutes < 11 * 60) return "pastries";
+  if (minutes <= 15 * 60) return "mixed";
+  return "cookies";
+}
+
+export const TREAT_MIX_LABEL: Record<TreatMix, string> = {
+  pastries: "Before 11 AM we serve pastries only",
+  mixed: "From 11 AM to 3 PM we serve half pastries, half cookies",
+  cookies: "After 3 PM we serve cookies",
+};
+
+/**
+ * Split a treat count by time of day. Pastries (loaf) move in sixes, so the pastry share is
+ * rounded up to a multiple of 6 and cookies cover the rest. With no time, everything is pastries.
+ */
+export function splitTreats(count: number, arrivalTime: string): { loaf: number; cookies: number } {
+  const n = Math.max(0, whole(count));
+  const mix = treatMixFor(arrivalTime) ?? "pastries";
+  if (n === 0) return { loaf: 0, cookies: 0 };
+  if (mix === "cookies") return { loaf: 0, cookies: n };
+  if (mix === "pastries") return { loaf: Math.max(6, Math.ceil(n / 6) * 6), cookies: 0 };
+  const loaf = Math.ceil(Math.ceil(n / 2) / 6) * 6;
+  return { loaf, cookies: Math.max(0, n - loaf) };
 }

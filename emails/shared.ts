@@ -85,6 +85,7 @@ export function menuRows(b: Booking): [string, string][] {
   if (def.loafFlavors) rows.push(["Loaf flavors", b.loafFlavors.join(", ")]);
   for (const k of def.quantities) if (b.qty[k]) rows.push([QTY_LABELS[k], String(b.qty[k])]);
   for (const k of def.addons) if (b.addons[k]) rows.push([ADDON_LABELS[k], String(b.addons[k])]);
+  if (b.addons.cookies && b.cookieFlavors?.length) rows.push(["Cookie flavors", b.cookieFlavors.join(", ")]);
   if (def.menuBoardIncluded) rows.push(["Menu board", "Included"]);
   else if (b.menuBoard) rows.push(["Menu board", "Custom branded, $75"]);
   return rows;

@@ -1,7 +1,7 @@
 // Server side validation for a booking request. Returns clean, typed data or a list of errors.
 
 import {
-  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
+  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
   type PackageId, type OrgType,
 } from "./catalog";
 import { normalize, type Quantities, type Addons } from "./pricing";
@@ -23,6 +23,7 @@ export interface Booking {
   origins: string[];
   coldBrewFlavors: string[];
   loafFlavors: string[];
+  cookieFlavors: string[];
   qty: Quantities;
   addons: Addons;
   menuBoard: boolean;
@@ -89,11 +90,14 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
   const coldBrewFlavors = def.coldBrew ? pickList(body.coldBrewFlavors, COLD_BREW_FLAVORS) : [];
   if (def.coldBrew && coldBrewFlavors.length === 0) errors.push("Choose at least one cold brew flavor.");
   const loafFlavors = def.loafFlavors ? pickList(body.loafFlavors, LOAF_FLAVORS) : [];
-  if (def.loafFlavors && loafFlavors.length === 0) errors.push("Choose at least one loaf flavor.");
 
   const { qty, addons, menuBoard } = normalize({
     package: pkg, guests, orgType, qty: body.qty ?? {}, addons: body.addons ?? {}, menuBoard: body.menuBoard,
   });
+  // First Class can skip loaf entirely (all cookies); then no loaf flavor is needed.
+  if (def.loafFlavors && loafFlavors.length === 0 && (pkg !== "first" || qty.loaf > 0)) errors.push("Choose at least one loaf flavor.");
+  const cookieFlavors = addons.cookies > 0 ? pickList(body.cookieFlavors, COOKIE_FLAVORS) : [];
+  if (addons.cookies > 0 && cookieFlavors.length === 0) errors.push("Choose at least one cookie flavor.");
   const cap = (n: number) => n > 5000;
   if (Object.values(qty).some(cap) || Object.values(addons).some(cap)) errors.push("A quantity is too large. Please call us for orders this size.");
   if (pkg === "economy" && qty.c96 + qty.c25 < 1) errors.push("Add at least one carafe.");
@@ -109,7 +113,7 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
       budget: budgetById(body.budget) ? String(body.budget) : "",
       organization: str(body.organization, 160),
       phone: str(body.phone, 40),
-      package: pkg, origins, coldBrewFlavors, loafFlavors, qty, addons, menuBoard,
+      package: pkg, origins, coldBrewFlavors, loafFlavors, cookieFlavors, qty, addons, menuBoard,
       notes: str(body.notes, 4000),
       sourcePage: str(body.sourcePage, 300),
       turnstileToken: str(body.turnstileToken, 4096),

@@ -13,9 +13,9 @@ export function rowToBooking(r: Record<string, any>): Booking {
     email: r.email, phone: r.phone ?? "", eventDate: r.event_date, arrivalTime: r.arrival_time ?? "",
     guests: Number(r.guests), address: r.address, occasion: r.event_type ?? "", budget: r.budget ?? "",
     package: r.package as PackageId,
-    origins: list(r.origins), coldBrewFlavors: list(r.cold_brew_flavors), loafFlavors: list(r.loaf_flavors),
+    origins: list(r.origins), coldBrewFlavors: list(r.cold_brew_flavors), loafFlavors: list(r.loaf_flavors), cookieFlavors: list(r.cookie_flavors),
     qty: { c96: r.qty_c96 ?? 0, c25: r.qty_c25 ?? 0, bottles: r.qty_bottles ?? 0, loaf: r.qty_loaf ?? 0, packs: r.qty_packs ?? 0 },
-    addons: { hours: r.addon_hours ?? 0, favors: r.addon_favors ?? 0, loaf: r.addon_loaf ?? 0 },
+    addons: { hours: r.addon_hours ?? 0, favors: r.addon_favors ?? 0, loaf: r.addon_loaf ?? 0, cookies: r.addon_cookies ?? 0 },
     menuBoard: Boolean(r.menu_board), notes: r.notes ?? "", sourcePage: r.source_page ?? "", turnstileToken: "",
   };
 }

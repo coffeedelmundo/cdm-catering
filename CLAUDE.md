@@ -86,7 +86,7 @@ Seven package cards. Mark one "Recommended":
 Picking a package fills in starting quantities from the guest count (g):
 - Economy: if g ≥ 40, 2.5 gallon × ceil(g/40); else 96 oz × max(2, ceil(g/12))
 - Business: bottles = max(g, 10)
-- First Class: 50/50 cold brew to hot. 96 oz × max(1, ceil(ceil(0.5g)/12)); bottles = ceil(0.5g); loaf = max(6, ceil(g/6) × 6)
+- First Class: 50/50 cold brew to hot. 96 oz × max(1, ceil(ceil(0.5g)/12)); bottles = ceil(0.5g); one treat per guest split by arrival time (see Treats below): loaf in sixes, cookies as an add-on
 - Holiday Hot Coffee and Pastries: packages = max(1, ceil(g/24))
 
 ### Step 4: Destination
@@ -110,9 +110,11 @@ Show only what the package needs:
 - Show the package's "Our recommendation" callout from the handover.
 
 ### Step 5: Upgrades
-- Economy, Business: extra vegan loaf slices
-- Private Charter: extra attendant hours, cold brew favors, extra loaf slices
-- Holiday Private Charter: extra attendant hours, cold brew favors
+- Economy, Business: extra vegan loaf slices, cookies
+- Private Charter: extra attendant hours, cold brew favors, extra loaf slices, cookies
+- Holiday Private Charter: extra attendant hours, cold brew favors, cookies
+- Cookies ($4.00 each) on every package
+- Treats by arrival time: before 11 AM pastries only; 11 AM to 3 PM half pastries, half cookies; after 3 PM cookies only. First Class is filled in automatically; other flights show a suggestion with an "Add these" button
 - Custom branded menu board ($75) toggle for every package except the two charters (theirs is included)
 - Notes for your flight crew (free text)
 
@@ -136,7 +138,7 @@ Put these in `src/pricing.ts` and use the same module in the browser and the fun
 | Holiday Cold Brew and Pastry | $10 × guests | "Quoted at confirmation" |
 | Holiday Private Charter | same as Private Charter | Included |
 
-Add-ons: extra attendant $30/hour, cold brew favors $7.00 each, loaf slices $4.00 each, menu board $75.
+Add-ons: extra attendant $30/hour, cold brew favors at bottle tiers ($6.50 for 1 to 50, $6.25 for 51 to 200, $6.00 for 201+, by favor count), loaf slices $4.00 each, cookies $4.00 each, menu board $75.
 
 Community discount: 10% of the subtotal (before delivery) when the booking is for a nonprofit, school, or service workers. Round to the cent.
 

@@ -2,10 +2,11 @@
 // Pricing comes from src/pricing.ts (bundled to pricing.js by `npm run build`),
 // the same module the server uses to reprice every request.
 import {
-  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, CHARTER_SET_MENU,
+  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_SET_MENU,
   ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
+  startingAddons, splitTreats, treatMixFor, TREAT_MIX_LABEL,
 } from "./pricing.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -14,14 +15,14 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const STEP_NAMES = ["Passenger", "Itinerary", "Flight", "Destination", "Upgrades", "Review and board"];
 const QTY_HINTS = { c96: "$27 · serves 12", c25: "$80 · serves 40", bottles: "", loaf: "$4.00 · steps of 6", packs: "$192 · serves 24" };
-const ADDON_HINTS = { hours: "$30 per hour", favors: "$7.00 each", loaf: "$4.00 each" };
+const ADDON_HINTS = { hours: "$30 per hour", favors: "$6.50 / $6.25 / $6.00 by volume", loaf: "$4.00 each", cookies: "$4.00 each" };
 
 const blank = () => ({
   name: "", organization: "", email: "", phone: "", orgType: "business",
   eventDate: "", arrivalTime: "", guests: "", address: "", occasion: "", budget: "",
-  package: null, origins: [], coldBrewFlavors: [], loafFlavors: [],
+  package: null, origins: [], coldBrewFlavors: [], loafFlavors: [], cookieFlavors: [],
   qty: { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 },
-  addons: { hours: 0, favors: 0, loaf: 0 }, menuBoard: false, notes: "",
+  addons: { hours: 0, favors: 0, loaf: 0, cookies: 0 }, menuBoard: false, notes: "",
 });
 
 let state = blank();
@@ -130,7 +131,7 @@ function renderPackages() {
       ? `With a ${esc(budget.label)} budget, every flight is open to you. For ${g} guests we recommend <strong>${esc(PACKAGES[rec].name)}</strong>.`
       : "";
   } else if (advice.overBudget) {
-    const est = packageStartEstimate(rec, g, state.orgType);
+    const est = packageStartEstimate(rec, g, state.orgType, state.arrivalTime);
     guide.classList.add("over");
     guide.innerHTML = `For ${g} guests, our lightest flight starts around <strong>${esc(totalText(est))}</strong>, above your ${esc(budget.label)} budget. You can lower the quantities in the next step, or call <a href="tel:+13233664005">${esc(HOTLINE)}</a> and we will build something that fits.`;
   } else {
@@ -142,7 +143,7 @@ function renderPackages() {
 
   $("#package-picks").innerHTML = activePackages().map((id) => {
     const p = PACKAGES[id];
-    const est = packageStartEstimate(id, g, state.orgType);
+    const est = packageStartEstimate(id, g, state.orgType, state.arrivalTime);
     const fits = fitsBudget(est, max);
     const showFit = max !== null;
     return `<button type="button" class="pick ${p.holiday ? "holiday" : ""} ${showFit && !fits ? "over" : ""}" role="radio" aria-checked="${state.package === id}" data-pkg="${id}">
@@ -157,9 +158,11 @@ function renderPackages() {
 }
 
 function seedQuantities(force = false) {
-  const key = `${state.package}:${guestsNum()}`;
+  const key = `${state.package}:${guestsNum()}:${state.arrivalTime}`;
   if (!force && key === seededFor) return;
-  state.qty = startingQuantities(state.package, guestsNum());
+  state.qty = startingQuantities(state.package, guestsNum(), state.arrivalTime);
+  // First Class: the cookie share of one treat per guest goes into add-ons.
+  if (state.package === "first") state.addons.cookies = startingAddons("first", guestsNum(), state.arrivalTime).cookies;
   seededFor = key;
 }
 
@@ -200,7 +203,7 @@ function renderDestination() {
   if (p.quantities.length) {
     html += `<fieldset class="field"><legend>Quantities</legend>` + p.quantities.map((k) => {
       const hint = k === "bottles" ? "$6.50 / $6.25 / $6.00 by volume" : QTY_HINTS[k];
-      return k === "loaf" ? stepper("qty", k, QTY_LABELS[k], hint, state.qty[k], 6, 6) : stepper("qty", k, QTY_LABELS[k], hint, state.qty[k]);
+      return k === "loaf" ? stepper("qty", k, QTY_LABELS[k], hint, state.qty[k], 6, 0) : stepper("qty", k, QTY_LABELS[k], hint, state.qty[k]);
     }).join("") + `</fieldset>`;
   } else if (state.package === "h2") {
     html += `<p class="fine">One cold brew and one pastry for each of your ${guestsNum()} guests.</p>`;
@@ -208,11 +211,33 @@ function renderDestination() {
   $("#destination-step").innerHTML = html;
 }
 
+// Suggest pastries and cookies based on arrival time (one treat per guest).
+function treatSuggestion() {
+  const mix = treatMixFor(state.arrivalTime);
+  const g = guestsNum();
+  if (!mix || !g) return "";
+  const p = PACKAGES[state.package];
+  const t = TREAT_MIX_LABEL[mix];
+  if (state.package === "first") {
+    return `<div class="callout"><strong>Treats for a ${esc(state.arrivalTime)} arrival:</strong> ${esc(t)}, so your First Class order includes ${state.qty.loaf} vegan loaf slices and ${state.addons.cookies} cookies. Adjust the cookie count below if you like.</div>`;
+  }
+  if (state.package === "h1" || state.package === "h2") return ""; // pastries already included
+  const split = splitTreats(g, state.arrivalTime);
+  const canLoaf = p.addons.includes("loaf");
+  if (split.loaf > 0 && !canLoaf) return ""; // this flight has no pastry add-on
+  const parts = [split.loaf ? `${split.loaf} vegan loaf slices` : "", split.cookies ? `${split.cookies} cookies` : ""].filter(Boolean).join(" and ");
+  return `<div class="callout"><strong>Treats for a ${esc(state.arrivalTime)} arrival:</strong> ${esc(t)}. For ${g} guests we suggest ${parts}.
+    <br><button type="button" class="btn btn-outline btn-sm" id="apply-treats" data-loaf="${split.loaf}" data-cookies="${split.cookies}" style="margin-top:8px">Add these</button></div>`;
+}
+
 function renderUpgrades() {
   const p = PACKAGES[state.package];
-  let html = "";
+  let html = treatSuggestion();
   if (p.addons.length) {
     html += `<fieldset class="field"><legend>Add-ons</legend>${p.addons.map((k) => stepper("addons", k, ADDON_LABELS[k], ADDON_HINTS[k], state.addons[k])).join("")}</fieldset>`;
+  }
+  if (p.addons.includes("cookies")) {
+    html += `<fieldset class="field"><legend>Cookie flavors <span class="req">if adding cookies</span></legend>${checkboxGroup("cookieFlavors", COOKIE_FLAVORS, state.cookieFlavors)}<p class="fine">Mundo Cookies contain pecans.</p></fieldset>`;
   }
   html += p.menuBoardIncluded
     ? `<p class="ok-line">Custom branded menu board included with your charter.</p>`
@@ -248,7 +273,8 @@ function renderReview() {
   if (p.origins) rows.push(["Destinations", originNames.join(", ")]);
   if (p.setMenu) rows.push(["Set menu", CHARTER_SET_MENU.join(", ")]);
   if (p.coldBrew) rows.push(["Cold brew flavors", state.coldBrewFlavors.join(", ")]);
-  if (p.loafFlavors) rows.push(["Loaf flavors", state.loafFlavors.join(", ")]);
+  if (p.loafFlavors) rows.push(["Loaf flavors", state.loafFlavors.join(", ") || "None"]);
+  if (state.addons.cookies > 0) rows.push(["Cookies", `${state.addons.cookies}: ${state.cookieFlavors.join(", ")}`]);
   const wide = [["Address", state.address]];
   if (state.notes) wide.push(["Notes for your flight crew", state.notes]);
   $("#summary").innerHTML =
@@ -332,13 +358,14 @@ function validateStep(n) {
       }
     }
     if (p.coldBrew && !state.coldBrewFlavors.length) errs.push("Please choose at least one cold brew flavor.");
-    if (p.loafFlavors && !state.loafFlavors.length) errs.push("Please choose at least one loaf flavor.");
+    if (p.loafFlavors && !state.loafFlavors.length && (state.package !== "first" || state.qty.loaf > 0)) errs.push("Please choose at least one loaf flavor.");
     const q = state.qty;
     if (state.package === "economy" && q.c96 + q.c25 < 1) errs.push("Add at least one carafe.");
     if (state.package === "business" && q.bottles < 1) errs.push("Add at least one bottle.");
     if (state.package === "first" && q.c96 + q.c25 + q.bottles < 1) errs.push("Add at least one carafe or bottle.");
     if (state.package === "h1" && q.packs < 1) errs.push("Add at least one holiday package.");
   }
+  if (n === 5 && state.addons.cookies > 0 && !state.cookieFlavors.length) errs.push("Please choose at least one cookie flavor.");
   if (n === 6 && !turnstileToken) errs.push("Please complete the security check above.");
   showErrors(errs);
   return errs.length === 0;
@@ -435,7 +462,7 @@ function restart() {
 function onInput(e) {
   const t = e.target;
   if (t.closest(".stepper")) return onStepperInput(t);
-  if (["origins", "coldBrewFlavors", "loafFlavors"].includes(t.name)) {
+  if (["origins", "coldBrewFlavors", "loafFlavors", "cookieFlavors"].includes(t.name)) {
     state[t.name] = $$(`input[name="${t.name}"]:checked`, form).map((i) => i.value);
     if (t.name === "origins") renderDestinationKeepFocus(t);
     return;
@@ -490,12 +517,21 @@ form.addEventListener("click", (e) => {
     setStepper(box, cur + Number(delta.dataset.delta) * Number(box.dataset.step));
     return;
   }
+  const apply = e.target.closest("#apply-treats");
+  if (apply) {
+    state.addons.loaf = Number(apply.dataset.loaf) || 0;
+    state.addons.cookies = Number(apply.dataset.cookies) || 0;
+    renderUpgrades();
+    renderLiveEstimate();
+    $("#apply-treats")?.focus();
+    return;
+  }
   const pick = e.target.closest("[data-pkg]");
   if (pick) {
     if (state.package !== pick.dataset.pkg) {
       state.package = pick.dataset.pkg;
-      state.origins = []; state.coldBrewFlavors = []; state.loafFlavors = [];
-      state.addons = { hours: 0, favors: 0, loaf: 0 };
+      state.origins = []; state.coldBrewFlavors = []; state.loafFlavors = []; state.cookieFlavors = [];
+      state.addons = { hours: 0, favors: 0, loaf: 0, cookies: 0 };
       seedQuantities(true);
     }
     renderPackages();

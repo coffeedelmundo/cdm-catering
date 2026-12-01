@@ -39,7 +39,9 @@ CREATE TABLE IF NOT EXISTS bookings (
   quote_status TEXT DEFAULT 'draft',     -- draft, approved
   quote_approved_at TEXT,
   resend_quote_id TEXT,
-  budget TEXT                            -- budget range id (see BUDGETS in src/catalog.ts)
+  budget TEXT,                           -- budget range id (see BUDGETS in src/catalog.ts)
+  addon_cookies INTEGER DEFAULT 0,
+  cookie_flavors TEXT                    -- JSON array
 );
 
 CREATE INDEX IF NOT EXISTS idx_bookings_event_date ON bookings (event_date);
