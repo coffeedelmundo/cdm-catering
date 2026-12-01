@@ -95,7 +95,7 @@ export const ORIGINS = [
   { id: "cameroon", name: "Cameroon", detail: "Longberry", notes: "Dark chocolate, spice, earthy finish" },
 ] as const;
 
-export const COLD_BREW_FLAVORS = ["Cafe Da", "Cacao", "Cafe de Olla", "Caramelo"] as const;
+export const COLD_BREW_FLAVORS = ["Black (no flavor)", "Cafe Da", "Cacao", "Cafe de Olla", "Caramelo"] as const;
 export const LOAF_FLAVORS = ["Sweet Plantain and Banana Nut", "Blueberry", "Lemon", "Seasonal"] as const;
 export const COOKIE_FLAVORS = ["Mundo Cookie (pecans, chocolate chips, and toffee)", "Chocolate Chip", "Oatmeal Raisin", "Snickerdoodle"] as const;
 export const CHARTER_SET_MENU = ["Cafe Da", "Cafe de Olla", "Cacao Blanco", "Caramelo Cacao"] as const;
