@@ -169,7 +169,7 @@ ${inner}
 
 export function wordmark(): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="width:36px;height:36px;border-radius:18px;background:${C.gold};text-align:center;vertical-align:middle;font-family:${FONT};font-size:11px;font-weight:700;color:${C.black};">CDM</td>
+<td style="width:44px;vertical-align:middle;"><img src="https://fuelyourmundo.com/images/brand/cdm-badge-white.png" width="44" height="41" alt="Coffee Del Mundo" style="display:block;border:0;width:44px;height:auto;"></td>
 <td style="padding-left:10px;font-family:${FONT};font-size:14px;font-weight:700;letter-spacing:3px;color:${C.white};">COFFEE DEL MUNDO</td>
 </tr></table>`;
 }

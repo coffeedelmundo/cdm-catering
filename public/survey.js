@@ -30,6 +30,8 @@ const blank = () => ({
 let state = blank();
 // Roast and keg availability. Starts from the defaults, then loads the team's live settings from /api/menu.
 let availability = normalizeAvailability(DEFAULT_AVAILABILITY);
+/** Small flag image next to an origin name (decorative: the name is always shown in text). */
+const flag = (id) => `<img class="flag" src="images/flags/${esc(id)}.png" width="24" height="18" alt="" loading="lazy">`;
 const originsIn = (ids) => ORIGINS.filter((o) => ids.includes(o.id));
 const joinNames = (ids, word) => {
   const n = originsIn(ids).map((o) => o.name);
@@ -58,7 +60,7 @@ function renderOriginCards() {
   $("#origin-cards").innerHTML = ORIGINS.map((o, i) => `
     <li class="origin">
       <span class="origin-num">0${i + 1}</span>
-      <h3>${esc(o.name)}</h3>
+      <h3>${flag(o.id)}${esc(o.name)}</h3>
       <p class="detail">${esc(o.detail)}</p>
       <p class="notes">${esc(o.notes)}</p>
       <p class="roasts">${availability[o.id].roasts.length ? `Roasts: ${esc(availability[o.id].roasts.map(roastLabel).join(", "))}` : "Not roasting right now"}</p>
@@ -209,7 +211,7 @@ function checkboxGroup(name, items, selected, max) {
   const full = max && selected.length >= max;
   return `<div class="opt-grid">${items.map((it) => {
     const value = typeof it === "string" ? it : it.id;
-    const label = typeof it === "string" ? it : `${it.name} <small>${esc(it.detail)}</small><small>${esc(it.notes)}</small>`;
+    const label = typeof it === "string" ? it : `${flag(it.id)}${esc(it.name)} <small>${esc(it.detail)}</small><small>${esc(it.notes)}</small>`;
     const on = selected.includes(value);
     return `<label class="opt"><input type="checkbox" name="${name}" value="${esc(value)}" ${on ? "checked" : ""} ${full && !on ? "disabled" : ""}><span>${typeof it === "string" ? esc(label) : label}</span></label>`;
   }).join("")}</div>`;
@@ -253,7 +255,7 @@ function originTiles(name, type, selected, list = ORIGINS) {
   return `<div class="origin-grid">${list.map((o) => {
     const on = type === "radio" ? selected === o.id : selected.includes(o.id);
     return `<label class="origin-tile"><input type="${type}" name="${name}" value="${o.id}" ${on ? "checked" : ""}>
-      <span class="origin-tile-name">${esc(o.name)}</span>
+      <span class="origin-tile-name">${flag(o.id)}${esc(o.name)}</span>
       <span class="origin-tile-notes">${esc(o.notes)}</span>
       <small>${esc(o.detail)}</small></label>`;
   }).join("")}</div>`;
@@ -283,7 +285,7 @@ function renderDestination() {
     html += `<fieldset class="field"><legend>${min === max ? `Choose exactly ${max} destinations` : `Choose up to ${max} destinations`}</legend>${checkboxGroup("origins", originsIn(hotOrigins(availability)), state.origins, max)}</fieldset>`;
     if (state.origins.length) html += `<fieldset class="field"><legend>Choose your roast</legend>${state.origins.map((id) => {
       const o = ORIGINS.find((x) => x.id === id);
-      return `<div class="roast-row"><span class="roast-origin">${esc(o.name)}</span><div class="chips">${availability[id].roasts.map((r) =>
+      return `<div class="roast-row"><span class="roast-origin">${flag(o.id)}${esc(o.name)}</span><div class="chips">${availability[id].roasts.map((r) =>
         `<label class="chip"><input type="radio" name="roast:${id}" value="${r}" ${state.originRoasts[id] === r ? "checked" : ""}><span>${esc(roastLabel(r))}</span></label>`).join("")}</div></div>`;
     }).join("")}</fieldset>`;
   }

@@ -213,7 +213,7 @@ The handover file `CDM_Catering_Menu_Handover.md` and the `design/` artboards we
 Still open from the spec:
 
 - Bean types for El Salvador, Mexico, and Colombia (`ORIGINS` in `src/catalog.ts`)
-- Real logo export to replace `public/logo.svg` and the text mark in the nav
+- Logos are in public/logo.svg and public/images/brand/ (from CDM_Logos_copy.pdf)
 - Delivery pricing for First Class under $150 and the holiday drop-off packages (currently "Quoted at confirmation")
 
 ## Menu settings (roasts and kegs)

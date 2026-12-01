@@ -5,7 +5,7 @@ Build the Coffee Del Mundo catering landing page with an embedded booking survey
 Source files in this repo:
 - `CDM_Catering_Menu_Handover.md`: all copy, prices, and brand specs. Use its copy word for word.
 - `design/`: exported artboards from the Claude Design canvas (landing page, survey, two emails, system map). Match these layouts.
-- `public/logo.svg`: the CDM logo (until it exists, use the text wordmark "COFFEE DEL MUNDO" with a gold "CDM" circle mark).
+- `public/logo.svg`: the CDM badge (vector, from CDM_Logos_copy.pdf). `public/images/brand/`: reversed CDM badge for the nav and email header, Fuel Your Mundo badge for the footer, favicons. `public/images/flags/`: origin flags (from the MIT licensed flag-icons package) shown next to every origin name.
 
 ## Stack
 
@@ -257,7 +257,6 @@ Voice: aviation theme throughout (Book Your Flight, flight attendants, Choose Yo
 
 ## Open items
 
-- Logo exported as SVG or PNG (the current file is `CDM_INC_logo_.ai`)
 - Remove or swap the holiday section after December
 
 ## Launch checklist
