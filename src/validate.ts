@@ -1,7 +1,7 @@
 // Server side validation for a booking request. Returns clean, typed data or a list of errors.
 
 import {
-  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_COFFEE_PICKS, CHARTER_TEA_PICKS, type CharterMenu, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
+  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, type CharterMenu, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
   type PackageId, type OrgType,
 } from "./catalog";
 import { normalize, type Quantities, type Addons } from "./pricing";
@@ -107,13 +107,15 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
     const dark = originIds.includes(cm.dark) ? String(cm.dark) : "";
     const coffeeIds = CHARTER_DRINKS.filter((d) => d.kind === "coffee").map((d) => d.id);
     const teaIds = CHARTER_DRINKS.filter((d) => d.kind === "tea").map((d) => d.id);
+    const coldOrigins = pickList(cm.coldOrigins, originIds);
     const coffees = pickList(cm.coffees, coffeeIds);
-    const tea = teaIds.includes(cm.tea) ? String(cm.tea) : "";
+    const teas = pickList(cm.teas, teaIds);
     if (!medium) errors.push("Choose a destination for your medium roast.");
     if (!dark) errors.push("Choose a destination for your dark roast.");
-    if (coffees.length !== CHARTER_COFFEE_PICKS) errors.push(`Choose ${CHARTER_COFFEE_PICKS} cold coffee drinks.`);
-    if (CHARTER_TEA_PICKS && !tea) errors.push("Choose a tea.");
-    charterMenu = { medium, dark, coffees, tea };
+    if (coldOrigins.length < CHARTER_INCLUDED.coldOrigins) errors.push(`Choose ${CHARTER_INCLUDED.coldOrigins} different destinations for cold brew.`);
+    if (coffees.length < CHARTER_INCLUDED.coffees) errors.push(`Choose ${CHARTER_INCLUDED.coffees} drink flavors.`);
+    if (teas.length < CHARTER_INCLUDED.teas) errors.push("Choose a tea.");
+    charterMenu = { medium, dark, coldOrigins, coffees, teas };
   }
   const cap = (n: number) => n > 5000;
   if (Object.values(qty).some(cap) || Object.values(addons).some(cap)) errors.push("A quantity is too large. Please call us for orders this size.");

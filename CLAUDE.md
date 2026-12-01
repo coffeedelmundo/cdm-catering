@@ -105,7 +105,7 @@ Show only what the package needs:
 - Origins: Ethiopia, El Salvador, Mexico, Colombia, Cameroon (show tasting notes)
 - Cold brew flavors: Black (no flavor), Cafe Da (Ethiopia), Cacao (El Salvador), Cafe de Olla (Mexico), Cacao Blanco (Nicaragua). Photo tiles from public/images/cold-brew/
 - Loaf flavors: Sweet Plantain and Banana Nut, Blueberry, Lemon, Seasonal
-- Charter bar menu (`CHARTER_DRINKS` in src/catalog.ts, photos in public/images/charter/): every charter serves hot and cold. Hot: one medium roast and one dark roast, client picks the destination for each. Cold: choose 2 coffee drinks (Cafe Da, Cafe de Olla, Cacao Blanco, Cacao, 50/50) and 1 tea (Japan Matcha, Thailand Tea). Shown as photo cards with descriptions in the survey and in a "Build Your Charter Menu" section under the packages. Stored in `bookings.charter_menu` as JSON.
+- Charter bar menu (`CHARTER_DRINKS` in src/catalog.ts, photos in public/images/charter/): every charter includes hot: one medium roast and one dark roast origin; cold brew: 2 different origins; 3 drink flavors (Cafe Da, Cafe de Olla, Cacao Blanco, Cacao, 50/50) and 1 tea (Japan Matcha, Thailand Tea). Origins are shown as tiles with tasting notes highlighted. Picks beyond those counts are allowed as extra options at additional cost (`CHARTER_INCLUDED`, `charterExtras`); the team email flags them and the draft quote adds a $0 line for Jon to price. Shown as photo cards with descriptions in the survey and in a "Build Your Charter Menu" section under the packages. Stored in `bookings.charter_menu` as JSON.
 - Quantity controls: minus button, number input, plus button (44px touch targets). Loaf moves in steps of 6, minimum 6.
 - Show the package's "Our recommendation" callout from the handover.
 

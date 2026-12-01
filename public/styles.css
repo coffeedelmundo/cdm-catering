@@ -297,6 +297,15 @@ input[aria-invalid="true"] { border-color: var(--red); }
 .menu-drink .tag { align-self: flex-start; margin-top: 6px; }
 .menu-drink h4 { margin: 2px 0 0; font-size: 20px; }
 .menu-drink p { margin: 0; font-size: 14px; color: var(--muted); }
+.charter-intro { margin: 0 0 12px; color: var(--muted); }
+.origin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.origin-tile { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 12px 12px 12px 44px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
+.origin-tile input { position: absolute; top: 14px; left: 12px; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--black); }
+.origin-tile-name { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: .04em; }
+.origin-tile-notes { font-weight: 600; font-size: 15px; line-height: 1.3; color: var(--jade-text); }
+.origin-tile small { color: var(--muted); font-size: 12px; }
+.origin-tile:has(input:checked) { border: 2px solid var(--black); box-shadow: inset 0 0 0 1px var(--black); }
+.origin-tile:has(input:focus-visible) { outline: 3px solid var(--jade); outline-offset: 2px; }
 .drink-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .drink-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; background: var(--surface); }
 .drink-card input { position: absolute; top: 16px; left: 16px; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--black); }

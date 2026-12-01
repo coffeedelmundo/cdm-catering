@@ -2,7 +2,7 @@
 // Pricing comes from src/pricing.ts (bundled to pricing.js by `npm run build`),
 // the same module the server uses to reprice every request.
 import {
-  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_COFFEE_PICKS, HOT_ROASTS, charterDrinkName,
+  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, HOT_ROASTS, charterDrinkName, charterExtras,
   ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
@@ -21,7 +21,7 @@ const blank = () => ({
   name: "", organization: "", email: "", phone: "", orgType: "business",
   eventDate: "", arrivalTime: "", guests: "", address: "", occasion: "", budget: "",
   package: null, origins: [], coldBrewFlavors: [], loafFlavors: [], cookieFlavors: [],
-  charterMenu: { medium: "", dark: "", coffees: [], tea: "" },
+  charterMenu: { medium: "", dark: "", coldOrigins: [], coffees: [], teas: [] },
   qty: { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 },
   addons: { hours: 0, favors: 0, loaf: 0, cookies: 0 }, menuBoard: false, notes: "",
 });
@@ -209,24 +209,41 @@ function stepper(group, key, label, hint, value, stepBy = 1, min = 0) {
   </div>`;
 }
 
-// One photo card per bar drink. type: "checkbox" (coffees) or "radio" (tea).
-function drinkCards(kind, type, name, selected, max) {
-  const full = type === "checkbox" && selected.length >= max;
+// One photo card per bar drink. Extra picks beyond the included count are allowed (additional cost).
+function drinkCards(kind, name, selected) {
   return `<div class="drink-grid">${CHARTER_DRINKS.filter((d) => d.kind === kind).map((d) => {
-    const on = type === "checkbox" ? selected.includes(d.id) : selected === d.id;
-    return `<label class="drink-card"><input type="${type}" name="${name}" value="${d.id}" ${on ? "checked" : ""} ${full && !on ? "disabled" : ""}>
+    const on = selected.includes(d.id);
+    return `<label class="drink-card"><input type="checkbox" name="${name}" value="${d.id}" ${on ? "checked" : ""}>
       <img src="${esc(d.img)}" alt="${esc(d.name)}" width="150" height="210" loading="lazy">
       <span class="drink-name">${esc(d.name)}</span><span class="drink-desc">${esc(d.desc)}</span></label>`;
   }).join("")}</div>`;
 }
 
+// Single origin tiles with the tasting notes front and center.
+function originTiles(name, type, selected) {
+  return `<div class="origin-grid">${ORIGINS.map((o) => {
+    const on = type === "radio" ? selected === o.id : selected.includes(o.id);
+    return `<label class="origin-tile"><input type="${type}" name="${name}" value="${o.id}" ${on ? "checked" : ""}>
+      <span class="origin-tile-name">${esc(o.name)}</span>
+      <span class="origin-tile-notes">${esc(o.notes)}</span>
+      <small>${esc(o.detail)}</small></label>`;
+  }).join("")}</div>`;
+}
+
+function charterExtrasNote() {
+  const n = charterExtras(state.charterMenu);
+  return n ? `${n} extra ${n === 1 ? "option" : "options"} selected. Extras are an additional cost, priced on your boarding pass.` : "";
+}
+
 function charterMenuFields() {
   const cm = state.charterMenu;
-  const roastSelect = (r) => `<div class="field"><label for="f-roast-${r.id}">${esc(r.label)}</label>
-    <select id="f-roast-${r.id}" name="charter_${r.id}"><option value="">Choose a destination</option>${ORIGINS.map((o) => `<option value="${o.id}" ${cm[r.id] === o.id ? "selected" : ""}>${esc(o.name)} (${esc(o.notes)})</option>`).join("")}</select></div>`;
-  return `<fieldset class="field"><legend>Hot coffee: one medium roast and one dark roast</legend><div class="row-2">${HOT_ROASTS.map(roastSelect).join("")}</div></fieldset>
-    <fieldset class="field"><legend>Cold coffee: choose ${CHARTER_COFFEE_PICKS}</legend>${drinkCards("coffee", "checkbox", "charterCoffee", cm.coffees, CHARTER_COFFEE_PICKS)}</fieldset>
-    <fieldset class="field"><legend>Tea: choose 1</legend>${drinkCards("tea", "radio", "charterTea", cm.tea)}</fieldset>`;
+  const inc = CHARTER_INCLUDED;
+  return `<p class="charter-intro">Every charter is a tasting flight of single origins. Each destination has its own distinct flavor, so pick the ones your guests will love. Your charter includes the picks below; more options are welcome at an additional cost.</p>
+    ${HOT_ROASTS.map((r) => `<fieldset class="field"><legend>Hot coffee, ${esc(r.label.toLowerCase())}: choose 1 destination</legend>${originTiles(`charter_${r.id}`, "radio", cm[r.id])}</fieldset>`).join("")}
+    <fieldset class="field"><legend>Cold brew: choose ${inc.coldOrigins} different destinations</legend>${originTiles("charterCold", "checkbox", cm.coldOrigins)}</fieldset>
+    <fieldset class="field"><legend>Drink flavors: choose ${inc.coffees}</legend>${drinkCards("coffee", "charterCoffee", cm.coffees)}</fieldset>
+    <fieldset class="field"><legend>Tea: choose ${inc.teas}</legend>${drinkCards("tea", "charterTea", cm.teas)}</fieldset>
+    <p class="warn extras-line" id="charter-extras" role="status">${charterExtrasNote()}</p>`;
 }
 
 function renderDestination() {
@@ -314,8 +331,11 @@ function renderReview() {
     const cm = state.charterMenu;
     const o = (id) => ORIGINS.find((x) => x.id === id)?.name ?? "";
     rows.push(["Hot coffee", `Medium: ${o(cm.medium)}, Dark: ${o(cm.dark)}`]);
-    rows.push(["Cold coffee", cm.coffees.map(charterDrinkName).join(", ")]);
-    rows.push(["Tea", charterDrinkName(cm.tea)]);
+    rows.push(["Cold brew", cm.coldOrigins.map(o).join(", ")]);
+    rows.push(["Drink flavors", cm.coffees.map(charterDrinkName).join(", ")]);
+    rows.push(["Tea", cm.teas.map(charterDrinkName).join(", ")]);
+    const extra = charterExtras(cm);
+    if (extra) rows.push(["Extra menu options", `${extra} (additional cost, priced on your boarding pass)`]);
   }
   if (p.coldBrew) rows.push(["Cold brew flavors", state.coldBrewFlavors.join(", ")]);
   if (p.loafFlavors) rows.push(["Loaf flavors", state.loafFlavors.join(", ") || "None"]);
@@ -400,8 +420,9 @@ function validateStep(n) {
       const cm = state.charterMenu;
       if (!cm.medium) errs.push("Choose a destination for your medium roast.");
       if (!cm.dark) errs.push("Choose a destination for your dark roast.");
-      if (cm.coffees.length !== CHARTER_COFFEE_PICKS) errs.push(`Choose ${CHARTER_COFFEE_PICKS} cold coffee drinks.`);
-      if (!cm.tea) errs.push("Choose a tea.");
+      if (cm.coldOrigins.length < CHARTER_INCLUDED.coldOrigins) errs.push(`Choose ${CHARTER_INCLUDED.coldOrigins} different destinations for cold brew.`);
+      if (cm.coffees.length < CHARTER_INCLUDED.coffees) errs.push(`Choose ${CHARTER_INCLUDED.coffees} drink flavors.`);
+      if (cm.teas.length < CHARTER_INCLUDED.teas) errs.push("Choose a tea.");
     }
     if (p.origins) {
       const [min, max] = p.origins;
@@ -516,11 +537,11 @@ function onInput(e) {
   if ($("#form-errors").innerHTML) showErrors([]);
   if (t.closest(".stepper")) return onStepperInput(t);
   if (t.name === "charter_medium" || t.name === "charter_dark") { state.charterMenu[t.name.slice(8)] = t.value; return; }
-  if (t.name === "charterTea") { state.charterMenu.tea = t.value; return; }
-  if (t.name === "charterCoffee") {
-    state.charterMenu.coffees = $$('input[name="charterCoffee"]:checked', form).map((i) => i.value);
-    const full = state.charterMenu.coffees.length >= CHARTER_COFFEE_PICKS;
-    $$('input[name="charterCoffee"]', form).forEach((i) => { i.disabled = full && !i.checked; });
+  const charterLists = { charterCold: "coldOrigins", charterCoffee: "coffees", charterTea: "teas" };
+  if (charterLists[t.name]) {
+    state.charterMenu[charterLists[t.name]] = $$(`input[name="${t.name}"]:checked`, form).map((i) => i.value);
+    const note = $("#charter-extras");
+    if (note) note.textContent = charterExtrasNote();
     return;
   }
   if (["origins", "coldBrewFlavors", "loafFlavors", "cookieFlavors"].includes(t.name)) {
@@ -592,7 +613,7 @@ form.addEventListener("click", (e) => {
     if (state.package !== pick.dataset.pkg) {
       state.package = pick.dataset.pkg;
       state.origins = []; state.coldBrewFlavors = []; state.loafFlavors = []; state.cookieFlavors = [];
-      state.charterMenu = { medium: "", dark: "", coffees: [], tea: "" };
+      state.charterMenu = { medium: "", dark: "", coldOrigins: [], coffees: [], teas: [] };
       state.addons = { hours: 0, favors: 0, loaf: 0, cookies: 0 };
       seedQuantities(true);
     }

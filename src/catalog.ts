@@ -88,9 +88,9 @@ export function activePackages(): PackageId[] {
 }
 
 export const ORIGINS = [
-  { id: "ethiopia", name: "Ethiopia", detail: "Guji", notes: "Blueberry, jasmine, bright citrus" },
+  { id: "ethiopia", name: "Ethiopia", detail: "Guji", notes: "Berries and tea" },
   { id: "el-salvador", name: "El Salvador", detail: "Bean type TBD", notes: "Milk chocolate, caramel, red apple" },
-  { id: "mexico", name: "Mexico", detail: "Bean type TBD", notes: "Cocoa, toasted almond, brown sugar" },
+  { id: "mexico", name: "Mexico", detail: "Bean type TBD", notes: "Caramel and plum" },
   { id: "colombia", name: "Colombia", detail: "Bean type TBD", notes: "Panela, cherry, smooth body" },
   { id: "cameroon", name: "Cameroon", detail: "Longberry", notes: "Dark chocolate, spice, earthy finish" },
 ] as const;
@@ -108,9 +108,11 @@ export const COLD_BREW_INFO: Record<string, { img?: string; origin: string }> = 
 
 export const COOKIE_FLAVORS = ["Mundo Cookie (pecans, chocolate chips, and toffee)", "Chocolate Chip", "Oatmeal Raisin", "Snickerdoodle"] as const;
 /**
- * Private Charter bar menu. Every charter serves hot and cold:
- * hot = one medium roast and one dark roast (client picks the origin for each),
- * cold = two coffee drinks and one tea from this list.
+ * Private Charter bar menu. Every charter includes:
+ * hot = one medium roast origin and one dark roast origin,
+ * cold brew = two different origins,
+ * three drink flavors and one tea from this list.
+ * Anything beyond the included picks is an extra option at additional cost.
  */
 export interface CharterDrink { id: string; name: string; kind: "coffee" | "tea"; desc: string; img: string }
 export const CHARTER_DRINKS: CharterDrink[] = [
@@ -129,14 +131,38 @@ export const CHARTER_DRINKS: CharterDrink[] = [
   { id: "thailand-tea", name: "Thailand Tea", kind: "tea", img: "images/charter/thailand-tea.jpg",
     desc: "Traditional Thai tea made with natural vanilla, oat milk, and a coconut condensed milk drizzle." },
 ];
-export const CHARTER_COFFEE_PICKS = 2;
-export const CHARTER_TEA_PICKS = 1;
+/** What every charter includes. More than this is allowed and billed as extra options. */
+export const CHARTER_INCLUDED = { coldOrigins: 2, coffees: 3, teas: 1 } as const;
 export const HOT_ROASTS = [
   { id: "medium", label: "Medium roast" },
   { id: "dark", label: "Dark roast" },
 ] as const;
 
-export interface CharterMenu { medium: string; dark: string; coffees: string[]; tea: string }
+export interface CharterMenu { medium: string; dark: string; coldOrigins: string[]; coffees: string[]; teas: string[] }
+
+/** Number of picks beyond what the charter includes. */
+export function charterExtras(cm: CharterMenu | null | undefined): number {
+  if (!cm) return 0;
+  return Math.max(0, cm.coldOrigins.length - CHARTER_INCLUDED.coldOrigins)
+    + Math.max(0, cm.coffees.length - CHARTER_INCLUDED.coffees)
+    + Math.max(0, cm.teas.length - CHARTER_INCLUDED.teas);
+}
+
+/** Read a stored charter menu, including the earlier single tea shape. */
+export function normalizeCharterMenu(raw: any): CharterMenu | null {
+  if (!raw || typeof raw !== "object") return null;
+  const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+  return {
+    medium: String(raw.medium ?? ""), dark: String(raw.dark ?? ""),
+    coldOrigins: arr(raw.coldOrigins), coffees: arr(raw.coffees),
+    teas: raw.teas ? arr(raw.teas) : raw.tea ? [String(raw.tea)] : [],
+  };
+}
+
+export function originLabel(id: string): string {
+  const o = ORIGINS.find((x) => x.id === id);
+  return o ? `${o.name} (${o.notes})` : id;
+}
 
 export function charterDrinkName(id: string): string {
   return CHARTER_DRINKS.find((d) => d.id === id)?.name ?? id;

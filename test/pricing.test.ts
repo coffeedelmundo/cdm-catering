@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { estimate, startingQuantities, recommendedPackage, bottleRate, money } from "../src/pricing";
 import { validateBooking } from "../src/validate";
+import { charterExtras, normalizeCharterMenu } from "../src/catalog";
 
 const base = { orgType: "business" as const, qty: {}, addons: {}, menuBoard: false };
 
@@ -100,14 +101,18 @@ test("validation rejects bad input and ignores browser totals", () => {
   const good = {
     name: "Ana Diaz", email: "ana@example.org", orgType: "nonprofit", eventDate: "2026-12-10",
     guests: 80, address: "123 Main St", package: "charter",
-    charterMenu: { medium: "ethiopia", dark: "mexico", coffees: ["cafe-da", "cacao"], tea: "japan-matcha" },
+    charterMenu: { medium: "ethiopia", dark: "mexico", coldOrigins: ["ethiopia", "mexico"], coffees: ["cafe-da", "cacao", "fifty-fifty"], teas: ["japan-matcha"] },
     total: 1, subtotal: 1,
   };
   const ok = validateBooking(good, now);
   assert.equal(ok.ok, true);
-  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da"] } }, now).ok, false, "needs 2 coffees");
-  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, tea: "" } }, now).ok, false, "needs a tea");
-  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da", "japan-matcha"] } }, now).ok, false, "tea is not a coffee");
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da", "cacao"] } }, now).ok, false, "needs 3 flavors");
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, teas: [] } }, now).ok, false, "needs a tea");
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da", "cacao", "japan-matcha"] } }, now).ok, false, "tea is not a coffee flavor");
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coldOrigins: ["ethiopia", "ethiopia"] } }, now).ok, false, "cold brew origins must differ");
+  const extra = validateBooking({ ...good, charterMenu: { ...good.charterMenu, coldOrigins: ["ethiopia", "mexico", "colombia"], teas: ["japan-matcha", "thailand-tea"] } }, now);
+  assert.equal(extra.ok, true, "extra picks are allowed");
+  if (extra.ok) assert.equal(charterExtras(extra.data.charterMenu), 2);
   assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, dark: "" } }, now).ok, false, "needs dark roast");
   assert.equal(validateBooking({ ...good, email: "nope" }, now).ok, false);
   assert.equal(validateBooking({ ...good, eventDate: "2026-11-01" }, now).ok, false);
@@ -120,4 +125,10 @@ test("new bottle tiers apply to First Class bottles too", () => {
   assert.equal(e.lines.find((l) => l.label === "Cold brew bottle")?.unitCents, 625);
   const big = estimate({ ...base, package: "business", guests: 300, qty: { bottles: 300 } });
   assert.equal(big.totalCents, 300 * 600);
+});
+
+test("old stored charter menus still read", () => {
+  const cm = normalizeCharterMenu({ medium: "ethiopia", dark: "mexico", coffees: ["cafe-da"], tea: "japan-matcha" });
+  assert.deepEqual(cm?.teas, ["japan-matcha"]);
+  assert.deepEqual(cm?.coldOrigins, []);
 });

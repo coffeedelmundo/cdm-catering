@@ -5,6 +5,7 @@ import {
   estimateRows, totalText, kvTable, kvText, sectionHeading, button, shell, wordmark, type EmailContext,
 } from "./shared";
 import { todayPacific } from "../src/validate";
+import { charterExtras } from "../src/catalog";
 
 export function teamSubject(ctx: EmailContext): string {
   const b = ctx.booking;
@@ -62,6 +63,7 @@ export function teamNotification(ctx: EmailContext): { subject: string; html: st
   const flags = [
     ctx.est.discountApplies ? pill(`Discount claimed: verify ${org.toLowerCase()}`, C.red, "rgba(192,57,43,0.08)") : "",
     pill(`Lead time: ${lead} ${lead === 1 ? "day" : "days"}`, lead < 2 ? C.red : C.black, C.surface),
+    charterExtras(b.charterMenu) ? pill(`Extra menu options: ${charterExtras(b.charterMenu)} (set price)`, C.red, "rgba(192,57,43,0.08)") : "",
     pill("Status: new", C.jade, C.surface),
   ].join("");
 

@@ -1,6 +1,6 @@
 // Helpers shared by both emails: escaping, date formats, and the booking summary rows.
 
-import { PACKAGES, ORIGINS, ORG_TYPES, QTY_LABELS, ADDON_LABELS, HOTLINE, budgetById, charterDrinkName } from "../src/catalog";
+import { PACKAGES, ORIGINS, ORG_TYPES, QTY_LABELS, ADDON_LABELS, HOTLINE, budgetById, charterDrinkName, originLabel, charterExtras } from "../src/catalog";
 import { money, type Estimate } from "../src/pricing";
 import type { Booking } from "../src/validate";
 
@@ -62,7 +62,7 @@ export function packageName(b: Booking): string {
 export function destinationsText(b: Booking): string {
   if (b.charterMenu) {
     const o = (id: string) => ORIGINS.find((x) => x.id === id)?.name ?? id;
-    return `${o(b.charterMenu.medium)} (medium roast), ${o(b.charterMenu.dark)} (dark roast)`;
+    return `Hot: ${o(b.charterMenu.medium)} (medium), ${o(b.charterMenu.dark)} (dark). Cold brew: ${b.charterMenu.coldOrigins.map(o).join(", ")}`;
   }
   if (!b.origins.length) return "Not applicable";
   return b.origins.map((id) => {
@@ -85,10 +85,14 @@ export function menuRows(b: Booking): [string, string][] {
   const rows: [string, string][] = [["Package", def.name]];
   if (def.origins) rows.push(["Destinations", destinationsText(b)]);
   if (def.setMenu && b.charterMenu) {
-    const o = (id: string) => ORIGINS.find((x) => x.id === id)?.name ?? id;
-    rows.push(["Hot coffee", `Medium roast: ${o(b.charterMenu.medium)}. Dark roast: ${o(b.charterMenu.dark)}.`]);
-    rows.push(["Cold coffee", b.charterMenu.coffees.map(charterDrinkName).join(", ")]);
-    if (b.charterMenu.tea) rows.push(["Tea", charterDrinkName(b.charterMenu.tea)]);
+    const cm = b.charterMenu;
+    rows.push(["Hot, medium roast", originLabel(cm.medium)]);
+    rows.push(["Hot, dark roast", originLabel(cm.dark)]);
+    rows.push(["Cold brew origins", cm.coldOrigins.map(originLabel).join(", ")]);
+    rows.push(["Drink flavors", cm.coffees.map(charterDrinkName).join(", ")]);
+    rows.push(["Tea", cm.teas.map(charterDrinkName).join(", ")]);
+    const extra = charterExtras(cm);
+    if (extra) rows.push(["Extra menu options", `${extra} beyond the included menu (additional cost, priced at confirmation)`]);
   }
   if (def.coldBrew) rows.push(["Cold brew flavors", b.coldBrewFlavors.join(", ")]);
   if (def.loafFlavors) rows.push(["Loaf flavors", b.loafFlavors.join(", ")]);

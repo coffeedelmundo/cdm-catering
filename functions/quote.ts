@@ -4,7 +4,7 @@
 //        the final quote to QUOTE_APPROVAL_TO so finance can create the invoice.
 // Links are signed with QUOTE_SIGNING_SECRET and only appear in the team notification email.
 
-import { estimate, money, PACKAGES } from "../src/pricing";
+import { estimate, money, PACKAGES, charterExtras } from "../src/pricing";
 import { draftFromEstimate, quoteTotals, sanitizeQuote, type Quote } from "../src/quote";
 import { rowToBooking } from "../src/rows";
 import { verifyRef, addressList } from "../src/sign";
@@ -35,7 +35,13 @@ function currentQuote(row: Record<string, any>): Quote {
   }
   const b = rowToBooking(row);
   const est = estimate({ package: b.package, guests: b.guests, orgType: b.orgType, qty: b.qty, addons: b.addons, menuBoard: b.menuBoard });
-  return draftFromEstimate(est, orgTypeLabel(b));
+  const q = draftFromEstimate(est, orgTypeLabel(b));
+  const extra = charterExtras(b.charterMenu);
+  if (extra) {
+    q.lines.push({ label: "Extra charter menu options", qty: extra, unitCents: 0 });
+    q.notes = [q.notes, `Set the price for ${extra} extra charter menu option${extra === 1 ? "" : "s"}.`].filter(Boolean).join(" ");
+  }
+  return q;
 }
 
 const dollars = (c: number) => (c / 100).toFixed(2);
