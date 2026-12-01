@@ -89,7 +89,7 @@ export function activePackages(): PackageId[] {
 
 export const ORIGINS = [
   { id: "ethiopia", name: "Ethiopia", detail: "Guji", notes: "Berries and tea" },
-  { id: "el-salvador", name: "El Salvador", detail: "Bean type TBD", notes: "Blackberry, grape, caramel" },
+  { id: "el-salvador", name: "El Salvador", detail: "Bourbon", notes: "Blackberry, grape, caramel" },
   { id: "mexico", name: "Mexico", detail: "Bean type TBD", notes: "Caramel and plum" },
   { id: "colombia", name: "Colombia", detail: "Bean type TBD", notes: "Floral, citrus, honey" },
   { id: "cameroon", name: "Cameroon", detail: "Longberry", notes: "Dark chocolate, spice, earthy finish" },
@@ -124,8 +124,8 @@ export const CHARTER_DRINKS: CharterDrink[] = [
     desc: "Our founder's favorite, made with white chocolate syrup, oat milk, coconut condensed milk, and a cacao drizzle." },
   { id: "cacao", name: "Cacao", kind: "coffee", img: "images/charter/cacao.jpg",
     desc: "Natural chocolate syrup, oat milk, and our signature natural cacao drizzle." },
-  { id: "fifty-fifty", name: "50/50", kind: "coffee", img: "images/charter/fifty-fifty.jpg",
-    desc: "Just like the name says: 50% cold brew and 50% oat milk." },
+  { id: "caramelo", name: "Caramelo", kind: "coffee", img: "images/charter/caramelo.jpg",
+    desc: "Natural caramel syrup, oat milk, and a caramel drizzle." },
   { id: "japan-matcha", name: "Japan Matcha", kind: "tea", img: "images/charter/japan-matcha.jpg",
     desc: "Our ceremonial grade matcha made with natural vanilla, oat milk, and a matcha flavored coconut condensed milk drizzle." },
   { id: "thailand-tea", name: "Thailand Tea", kind: "tea", img: "images/charter/thailand-tea.jpg",

@@ -50,7 +50,7 @@ cdm-catering/
 1. **Nav (black):** CDM mark + "COFFEE DEL MUNDO" wordmark. Links: Destinations, Flights, Holiday, and a gold "Book your flight" button. All link to anchors on the page.
 2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "Local healthy catering. 100% plant-based. 100% local."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Stat strip below a dashed line: 4,000+ cups at the LA Marathon, 5 single-origin destinations, 100% plant-based, roasted in South Central LA.
 3. **Intro:** the three handover paragraphs, max width 640px, bold phrases in jade.
-4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador, Mexico, Colombia, Cameroon/Longberry) with tasting notes. Bean types for El Salvador, Mexico, and Colombia are still TBD.
+4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador, Mexico, Colombia, Cameroon/Longberry) with tasting notes. El Salvador is Bourbon; bean types for Mexico and Colombia are still TBD.
 5. **Catering packages (`#flights`):** ticket-tear divider, then four package cards in a 2 by 2 grid: Economy, Business Class, First Class, Private Charter. Each has tag, name, subtitle, description, recommendation callout, what's included, pricing, fine print, and a "Book" button to `#book`. Private Charter is the premium card: black background with gold tag and gold button.
 6. **Holiday specials (`#holiday`):** "LIMITED TIME" divider, red holiday banner ("Book before December 15 for priority scheduling"), three red-bordered cards. This section is seasonal; make it easy to remove (one block, or a config flag).
 7. **Add-ons:** "UPGRADE YOUR FLIGHT" two-column price list.
@@ -105,7 +105,7 @@ Show only what the package needs:
 - Origins: Ethiopia, El Salvador, Mexico, Colombia, Cameroon (show tasting notes)
 - Cold brew flavors: Black (no flavor), Cafe Da (Ethiopia), Cacao (El Salvador), Cafe de Olla (Mexico), Cacao Blanco (Nicaragua). Photo tiles from public/images/cold-brew/
 - Loaf flavors: Sweet Plantain and Banana Nut, Blueberry, Lemon, Seasonal
-- Charter bar menu (`CHARTER_DRINKS` in src/catalog.ts, photos in public/images/charter/): every charter includes hot: one medium roast and one dark roast origin; cold brew keg: 2 different origins (charter origins are El Salvador and Mexico only, `CHARTER_ORIGIN_IDS`); 3 drink flavors (Cafe Da, Cafe de Olla, Cacao Blanco, Cacao, 50/50) and 1 tea (Japan Matcha, Thailand Tea). Origins are shown as tiles with tasting notes highlighted. Picks beyond those counts are allowed as extra options at additional cost (`CHARTER_INCLUDED`, `charterExtras`); the team email flags them (no extra price set yet). Shown as photo cards with descriptions in the survey and in a "Build Your Charter Menu" section under the packages. Stored in `bookings.charter_menu` as JSON.
+- Charter bar menu (`CHARTER_DRINKS` in src/catalog.ts, photos in public/images/charter/): every charter includes hot: one medium roast and one dark roast origin; cold brew keg: 2 different origins (charter origins are El Salvador and Mexico only, `CHARTER_ORIGIN_IDS`); 3 drink flavors (Cafe Da, Cafe de Olla, Cacao Blanco, Cacao, Caramelo) and 1 tea (Japan Matcha, Thailand Tea). Origins are shown as tiles with tasting notes highlighted. Picks beyond those counts are allowed as extra options at additional cost (`CHARTER_INCLUDED`, `charterExtras`); the team email flags them (no extra price set yet). Shown as photo cards with descriptions in the survey and in a "Build Your Charter Menu" section under the packages. Stored in `bookings.charter_menu` as JSON.
 - Quantity controls: minus button, number input, plus button (44px touch targets). Loaf moves in steps of 6, minimum 6.
 - Show the package's "Our recommendation" callout from the handover.
 
@@ -252,7 +252,7 @@ Voice: aviation theme throughout (Book Your Flight, flight attendants, Choose Yo
 
 ## Open items
 
-- Bean types for El Salvador, Mexico, and Colombia
+- Bean types for Mexico and Colombia (El Salvador is Bourbon)
 - Logo exported as SVG or PNG (the current file is `CDM_INC_logo_.ai`)
 - Remove or swap the holiday section after December
 - Confirm delivery pricing for First Class under $150 and for the holiday drop-off packages
