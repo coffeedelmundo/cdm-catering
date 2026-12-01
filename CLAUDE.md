@@ -86,7 +86,7 @@ Seven package cards. Mark one "Recommended":
 Picking a package fills in starting quantities from the guest count (g):
 - Economy: if g ≥ 40, 2.5 gallon × ceil(g/40); else 96 oz × max(2, ceil(g/12))
 - Business: bottles = max(g, 10)
-- First Class: 80/20 cold brew to hot. 96 oz × max(1, ceil(ceil(0.2g)/12)); bottles = ceil(0.8g); loaf = max(6, ceil(g/6) × 6)
+- First Class: 50/50 cold brew to hot. 96 oz × max(1, ceil(ceil(0.5g)/12)); bottles = ceil(0.5g); loaf = max(6, ceil(g/6) × 6)
 - Holiday Hot Coffee and Pastries: packages = max(1, ceil(g/24))
 
 ### Step 4: Destination
@@ -129,14 +129,14 @@ Put these in `src/pricing.ts` and use the same module in the browser and the fun
 | Package | Rule | Delivery |
 | --- | --- | --- |
 | Economy | 96 oz carafe $27, 2.5 gal $80 | $25 if fewer than 2 carafes total, else free |
-| Business | bottles: 1 to 50 at $7.00, 51 to 250 at $6.50, 251+ at $6.25 (whole order at one rate) | $25 if fewer than 25 bottles, else free |
-| First Class | 96 oz $27, 2.5 gal $80, bottle $7.00, loaf $4.50 | free at $150+, otherwise "Quoted at confirmation" |
+| Business | bottles: 1 to 50 at $6.50, 51 to 200 at $6.25, 201+ at $6.00 (whole order at one rate) | $25 if fewer than 25 bottles, else free |
+| First Class | 96 oz $27, 2.5 gal $80, bottles at the same tiers as Business, loaf $4.00 | free at $150+, otherwise "Quoted at confirmation" |
 | Private Charter | max(guests, 75) × $7.00 + $250 service fee. 200+ guests = "Custom quote" | Included |
 | Holiday Hot Coffee and Pastries | $192 per package (serves 24) | "Quoted at confirmation" |
 | Holiday Cold Brew and Pastry | $10 × guests | "Quoted at confirmation" |
 | Holiday Private Charter | same as Private Charter | Included |
 
-Add-ons: extra attendant $30/hour, cold brew favors $7.00 each, loaf slices $4.50 each, menu board $75.
+Add-ons: extra attendant $30/hour, cold brew favors $7.00 each, loaf slices $4.00 each, menu board $75.
 
 Community discount: 10% of the subtotal (before delivery) when the booking is for a nonprofit, school, or service workers. Round to the cent.
 

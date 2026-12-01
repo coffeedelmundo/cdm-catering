@@ -13,8 +13,8 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const STEP_NAMES = ["Passenger", "Itinerary", "Flight", "Destination", "Upgrades", "Review and board"];
-const QTY_HINTS = { c96: "$27 · serves 12", c25: "$80 · serves 40", bottles: "", loaf: "$4.50 · steps of 6", packs: "$192 · serves 24" };
-const ADDON_HINTS = { hours: "$30 per hour", favors: "$7.00 each", loaf: "$4.50 each" };
+const QTY_HINTS = { c96: "$27 · serves 12", c25: "$80 · serves 40", bottles: "", loaf: "$4.00 · steps of 6", packs: "$192 · serves 24" };
+const ADDON_HINTS = { hours: "$30 per hour", favors: "$7.00 each", loaf: "$4.00 each" };
 
 const blank = () => ({
   name: "", organization: "", email: "", phone: "", orgType: "business",
@@ -199,7 +199,7 @@ function renderDestination() {
   if (p.loafFlavors) html += `<fieldset class="field"><legend>Loaf flavors</legend>${checkboxGroup("loafFlavors", LOAF_FLAVORS, state.loafFlavors)}</fieldset>`;
   if (p.quantities.length) {
     html += `<fieldset class="field"><legend>Quantities</legend>` + p.quantities.map((k) => {
-      const hint = k === "bottles" ? (state.package === "business" ? "$7.00 / $6.50 / $6.25 by volume" : "$7.00 each") : QTY_HINTS[k];
+      const hint = k === "bottles" ? "$6.50 / $6.25 / $6.00 by volume" : QTY_HINTS[k];
       return k === "loaf" ? stepper("qty", k, QTY_LABELS[k], hint, state.qty[k], 6, 6) : stepper("qty", k, QTY_LABELS[k], hint, state.qty[k]);
     }).join("") + `</fieldset>`;
   } else if (state.package === "h2") {

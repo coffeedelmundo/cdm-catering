@@ -12,8 +12,8 @@ export * from "./catalog";
 export const PRICES = {
   c96: 2700,
   c25: 8000,
-  bottle: 700,
-  loaf: 450,
+  /** First Class and Business bottles use bottleRate() tiers. */
+  loaf: 400,
   pack: 19200,
   h2PerGuest: 1000,
   charterPerGuest: 700,
@@ -22,7 +22,7 @@ export const PRICES = {
   charterCustomQuoteAt: 200,
   addonHour: 3000,
   addonFavor: 700,
-  addonLoaf: 450,
+  addonLoaf: 400,
   menuBoard: 7500,
   smallOrderDelivery: 2500,
   firstClassFreeDeliveryAt: 15000,
@@ -31,9 +31,9 @@ export const PRICES = {
 
 /** Business Class bottle rate: the whole order is billed at one tier. */
 export function bottleRate(bottles: number): number {
-  if (bottles >= 251) return 625;
-  if (bottles >= 51) return 650;
-  return 700;
+  if (bottles >= 201) return 600;
+  if (bottles >= 51) return 625;
+  return 650;
 }
 
 export type Quantities = Record<QtyKey, number>;
@@ -127,7 +127,7 @@ export function estimate(input: EstimateInput): Estimate {
     case "first":
       add(QTY_LABELS.c96, qty.c96, PRICES.c96);
       add(QTY_LABELS.c25, qty.c25, PRICES.c25);
-      add(QTY_LABELS.bottles, qty.bottles, PRICES.bottle);
+      add(QTY_LABELS.bottles, qty.bottles, bottleRate(qty.bottles));
       add(QTY_LABELS.loaf, qty.loaf, PRICES.loaf);
       break;
     case "charter":
@@ -214,8 +214,9 @@ export function startingQuantities(pkg: PackageId, guests: number): Quantities {
       q.bottles = Math.max(g, 10);
       break;
     case "first":
-      q.c96 = Math.max(1, Math.ceil(Math.ceil(0.2 * g) / 12));
-      q.bottles = Math.ceil(0.8 * g);
+      // 50/50 split: half the guests get hot coffee, half get cold brew bottles.
+      q.c96 = Math.max(1, Math.ceil(Math.ceil(0.5 * g) / 12));
+      q.bottles = Math.ceil(0.5 * g);
       q.loaf = Math.max(6, Math.ceil(g / 6) * 6);
       break;
     case "h1":

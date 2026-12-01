@@ -9,7 +9,7 @@ test("no budget ceiling keeps the guest-based recommendation", () => {
 });
 
 test("budget steps down a tier at a time", () => {
-  // 100 guests: charter $950, first ~$1,073, business $650, economy $240
+  // 100 guests: charter $950, first $868 (5 carafes, 50 bottles, 102 loaf), business $625, economy $240
   assert.equal(recommendForBudget(100, "Team meeting", true, "business", 120000).recommended, "charter");
   assert.equal(recommendForBudget(100, "Team meeting", true, "business", 60000).recommended, "economy");
   assert.equal(recommendForBudget(100, "Team meeting", true, "business", 70000).recommended, "business");
@@ -19,8 +19,8 @@ test("budget steps down a tier at a time", () => {
 });
 
 test("community discount counts toward the budget", () => {
-  // Charter 100 guests: $950, or $855 with the 10% discount
-  assert.equal(recommendForBudget(100, "", true, "business", 90000).recommended, "business");
+  // Charter 100 guests: $950, or $855 with the 10% discount. First Class is $868.
+  assert.equal(recommendForBudget(100, "", true, "business", 90000).recommended, "first");
   assert.equal(recommendForBudget(100, "", true, "nonprofit", 90000).recommended, "charter");
 });
 

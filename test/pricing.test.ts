@@ -26,18 +26,18 @@ test("economy delivery", () => {
 });
 
 test("business tiers apply to the whole order", () => {
-  assert.equal(bottleRate(50), 700);
-  assert.equal(bottleRate(51), 650);
-  assert.equal(bottleRate(250), 650);
-  assert.equal(bottleRate(251), 625);
-  assert.equal(estimate({ ...base, package: "business", guests: 60, qty: { bottles: 60 } }).totalCents, 60 * 650);
+  assert.equal(bottleRate(50), 650);
+  assert.equal(bottleRate(51), 625);
+  assert.equal(bottleRate(200), 625);
+  assert.equal(bottleRate(201), 600);
+  assert.equal(estimate({ ...base, package: "business", guests: 60, qty: { bottles: 60 } }).totalCents, 60 * 625);
   const small = estimate({ ...base, package: "business", guests: 10, qty: { bottles: 10 } });
-  assert.equal(small.totalCents, 7000 + 2500);
+  assert.equal(small.totalCents, 10 * 650 + 2500);
 });
 
 test("first class delivery threshold", () => {
   const under = estimate({ ...base, package: "first", guests: 6, qty: { c96: 1, bottles: 5, loaf: 6 } });
-  assert.equal(under.subtotalCents, 2700 + 3500 + 2700);
+  assert.equal(under.subtotalCents, 2700 + 5 * 650 + 6 * 400);
   assert.equal(under.delivery.kind, "Quoted");
   const over = estimate({ ...base, package: "first", guests: 30, qty: { c96: 1, bottles: 24, loaf: 30 } });
   assert.equal(over.delivery.kind, "Free");
@@ -50,15 +50,15 @@ test("first class loaf snaps to steps of 6", () => {
 
 test("community discount is 10% of subtotal, before delivery, to the cent", () => {
   const e = estimate({ ...base, orgType: "school", package: "economy", guests: 5, qty: { c96: 1 }, addons: { loaf: 3 } });
-  // 27 + 13.50 = 40.50 → discount 4.05, delivery 25
-  assert.equal(e.subtotalCents, 4050);
-  assert.equal(e.discountCents, 405);
-  assert.equal(e.totalCents, 4050 - 405 + 2500);
+  // 27 + 3 × 4.00 = 39.00 → discount 3.90, delivery 25
+  assert.equal(e.subtotalCents, 3900);
+  assert.equal(e.discountCents, 390);
+  assert.equal(e.totalCents, 3900 - 390 + 2500);
 });
 
 test("add-ons and menu board only where allowed", () => {
   const c = estimate({ ...base, package: "charter", guests: 75, addons: { hours: 2, favors: 10, loaf: 6 }, menuBoard: true });
-  assert.equal(c.totalCents, 77500 + 6000 + 7000 + 2700, "charter menu board is included, not charged");
+  assert.equal(c.totalCents, 77500 + 6000 + 7000 + 6 * 400, "charter menu board is included, not charged");
   const h3 = estimate({ ...base, package: "h3", guests: 75, addons: { loaf: 6 } });
   assert.equal(h3.totalCents, 77500, "h3 has no loaf add-on");
   const e = estimate({ ...base, package: "economy", guests: 24, qty: { c96: 2 }, menuBoard: true });
@@ -77,7 +77,7 @@ test("starting quantities", () => {
   assert.deepEqual(startingQuantities("economy", 30), { c96: 3, c25: 0, bottles: 0, loaf: 0, packs: 0 });
   assert.deepEqual(startingQuantities("economy", 81), { c96: 0, c25: 3, bottles: 0, loaf: 0, packs: 0 });
   assert.equal(startingQuantities("business", 4).bottles, 10);
-  assert.deepEqual(startingQuantities("first", 50), { c96: 1, c25: 0, bottles: 40, loaf: 54, packs: 0 });
+  assert.deepEqual(startingQuantities("first", 50), { c96: 3, c25: 0, bottles: 25, loaf: 54, packs: 0 }, "50/50 split");
   assert.equal(startingQuantities("h1", 50).packs, 3);
 });
 
@@ -109,4 +109,11 @@ test("validation rejects bad input and ignores browser totals", () => {
   assert.equal(validateBooking({ ...good, eventDate: "2026-11-01" }, now).ok, false);
   assert.equal(validateBooking({ ...good, package: "economy", origins: ["ethiopia"], qty: {} }, now).ok, false);
   assert.equal(validateBooking({ ...good, package: "business", origins: [], qty: { bottles: 20 } }, now).ok, false, "needs flavor");
+});
+
+test("new bottle tiers apply to First Class bottles too", () => {
+  const e = estimate({ ...base, package: "first", guests: 200, qty: { c96: 9, bottles: 100, loaf: 204 } });
+  assert.equal(e.lines.find((l) => l.label === "Cold brew bottle")?.unitCents, 625);
+  const big = estimate({ ...base, package: "business", guests: 300, qty: { bottles: 300 } });
+  assert.equal(big.totalCents, 300 * 600);
 });
