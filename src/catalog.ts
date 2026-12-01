@@ -90,8 +90,8 @@ export function activePackages(): PackageId[] {
 export const ORIGINS = [
   { id: "ethiopia", name: "Ethiopia", detail: "Guji", notes: "Berries and tea" },
   { id: "el-salvador", name: "El Salvador", detail: "Bourbon", notes: "Blackberry, grape, caramel" },
-  { id: "mexico", name: "Mexico", detail: "Bean type TBD", notes: "Caramel and plum" },
-  { id: "colombia", name: "Colombia", detail: "Bean type TBD", notes: "Floral, citrus, honey" },
+  { id: "mexico", name: "Mexico", detail: "Catuai", notes: "Brown sugar, lime, dark chocolate" },
+  { id: "colombia", name: "Colombia", detail: "Tabi", notes: "Floral, citrus, honey" },
   { id: "cameroon", name: "Cameroon", detail: "Longberry", notes: "Dark chocolate, spice, earthy finish" },
 ] as const;
 

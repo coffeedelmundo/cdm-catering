@@ -50,7 +50,7 @@ cdm-catering/
 1. **Nav (black):** CDM mark + "COFFEE DEL MUNDO" wordmark. Links: Destinations, Flights, Holiday, and a gold "Book your flight" button. All link to anchors on the page.
 2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "Local healthy catering. 100% plant-based. 100% local."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Stat strip below a dashed line: 4,000+ cups at the LA Marathon, 5 single-origin destinations, 100% plant-based, roasted in South Central LA.
 3. **Intro:** the three handover paragraphs, max width 640px, bold phrases in jade.
-4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador, Mexico, Colombia, Cameroon/Longberry) with tasting notes. El Salvador is Bourbon; bean types for Mexico and Colombia are still TBD.
+4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador/Bourbon, Mexico/Catuai, Colombia/Tabi, Cameroon/Longberry) with tasting notes.
 5. **Catering packages (`#flights`):** ticket-tear divider, then four package cards in a 2 by 2 grid: Economy, Business Class, First Class, Private Charter. Each has tag, name, subtitle, description, recommendation callout, what's included, pricing, fine print, and a "Book" button to `#book`. Private Charter is the premium card: black background with gold tag and gold button.
 6. **Holiday specials (`#holiday`):** "LIMITED TIME" divider, red holiday banner ("Book before December 15 for priority scheduling"), three red-bordered cards. This section is seasonal; make it easy to remove (one block, or a config flag).
 7. **Add-ons:** "UPGRADE YOUR FLIGHT" two-column price list.
@@ -252,7 +252,6 @@ Voice: aviation theme throughout (Book Your Flight, flight attendants, Choose Yo
 
 ## Open items
 
-- Bean types for Mexico and Colombia (El Salvador is Bourbon)
 - Logo exported as SVG or PNG (the current file is `CDM_INC_logo_.ai`)
 - Remove or swap the holiday section after December
 - Confirm delivery pricing for First Class under $150 and for the holiday drop-off packages
