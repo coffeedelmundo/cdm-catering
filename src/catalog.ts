@@ -107,7 +107,7 @@ export const COLD_BREW_INFO: Record<string, { img?: string; origin: string }> = 
 };
 
 export const COOKIE_FLAVORS = ["Mundo Cookie (pecans, chocolate chips, and toffee)", "Chocolate Chip", "Oatmeal Raisin", "Snickerdoodle"] as const;
-export const CHARTER_SET_MENU = ["Cafe Da", "Cafe de Olla", "Cacao Blanco", "Caramelo Cacao"] as const;
+export const CHARTER_SET_MENU = ["Cafe Da", "Cafe de Olla", "Cacao Blanco"] as const;
 
 export const ORG_TYPES: Record<OrgType, string> = {
   business: "Business",
