@@ -1,7 +1,11 @@
 // /quote?ref=CDM-1001&t=<signature>
 // GET  → private page to review and edit the draft quote for a booking.
-// POST → { ref, t, action: "save" | "approve", quote } saves the quote; "approve" also emails
-//        the final quote to QUOTE_APPROVAL_TO so finance can create the invoice.
+// POST → { ref, t, action, ... }
+//        "save" | "approve" { quote }: save the quote; "approve" also emails finance (QUOTE_APPROVAL_TO).
+//        "reopen": unlock an approved quote and email finance to hold invoicing.
+//        "details" { order }: edit every booking detail (locked while approved).
+//        "rebuild": replace the line items with a fresh draft from the current order (locked while approved).
+//        "notes" { teamNotes }: private team notes, editable any time.
 // Links are signed with QUOTE_SIGNING_SECRET and only appear in the team notification email.
 
 import { estimate, money, PACKAGES } from "../src/pricing";
@@ -9,6 +13,8 @@ import { draftFromEstimate, quoteTotals, sanitizeQuote, type Quote } from "../sr
 import { rowToBooking } from "../src/rows";
 import { verifyRef, addressList } from "../src/sign";
 import { approvedQuote } from "../emails/approved-quote";
+import { validateBooking } from "../src/validate";
+import { orderEditorHtml, orderEditorScript, ADMIN_AVAILABILITY } from "../src/order-editor";
 import { esc, orgTypeLabel, longDate, time12, menuRows, budgetLabel } from "../emails/shared";
 
 interface Env {
@@ -50,7 +56,7 @@ function page(row: Record<string, any>, q: Quote, ref: string, t: string, approv
     ["Client", b.organization ? `${b.name}, ${b.organization}` : b.name],
     ["Email", b.email], ["Phone", b.phone || "Not provided"], ["Booking for", orgTypeLabel(b)],
     ["Event", `${longDate(b.eventDate)}, ${time12(b.arrivalTime)}`], ["Guests", String(b.guests)], ["Budget", budgetLabel(b)],
-    ["Address", b.address], ...menuRows(b),
+    ["Address", b.zip ? `${b.address} ${b.zip}` : b.address], ...menuRows(b),
   ];
   const rows = q.lines.map((l) => `<tr>
     <td><input aria-label="Item" class="label" value="${esc(l.label)}"></td>
@@ -75,18 +81,37 @@ input,textarea{width:100%;min-height:44px;padding:8px 10px;font:inherit;border:1
 .rm{border-color:var(--border)}.primary{background:var(--gold);border-color:var(--gold);text-transform:uppercase;letter-spacing:.06em}.dark{background:#000;color:#fff;text-transform:uppercase;letter-spacing:.06em}
 .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}label{display:block;font-weight:600;margin-bottom:4px}
 .total{display:flex;justify-content:space-between;font:700 24px "Barlow Condensed",sans-serif;text-transform:uppercase;margin-top:12px}.total span:last-child{font-family:JetBrains Mono,monospace;color:var(--jade)}
-.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}.msg{padding:12px 14px;border-radius:4px;margin-bottom:16px;font-weight:600}.ok{background:rgba(0,148,115,.1);color:var(--jade)}.warn{background:rgba(255,186,0,.15);color:#5c4300}fieldset.lock{border:0;padding:0;margin:0;min-width:0}fieldset.lock:disabled input,fieldset.lock:disabled textarea{background:#f5f5f7;color:#333}fieldset.lock:disabled #add,fieldset.lock:disabled .rm{display:none}.err{background:rgba(192,57,43,.08);color:#8e2a1f}
-.fine{font-size:13px;color:var(--muted)}@media(max-width:640px){dl{grid-template-columns:1fr}.row{grid-template-columns:1fr}.qty,.unit{width:70px}}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}.msg{padding:12px 14px;border-radius:4px;margin-bottom:16px;font-weight:600}.ok{background:rgba(0,148,115,.1);color:var(--jade)}.warn{background:rgba(255,186,0,.15);color:#5c4300}fieldset.lock{border:0;padding:0;margin:0;min-width:0}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary h2{display:inline-block;margin-right:12px}summary h2::before{content:"+ ";color:var(--jade)}details[open] summary h2::before{content:"− "}
+fieldset.group{border:1px solid var(--border);border-radius:6px;padding:12px 14px;margin:14px 0}fieldset.group legend{font-weight:600;padding:0 6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}select{width:100%;min-height:44px;padding:8px 10px;font:inherit;border:1.5px solid var(--border);border-radius:4px;background:#fff}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px}.check{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-weight:400;margin:0}.check input{width:20px;min-height:20px;height:20px}
+.origin-row{display:grid;grid-template-columns:1fr 160px;gap:10px;align-items:center;border-bottom:1px solid #ececec;padding:4px 0}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}.num input{width:100%}.sub{font-weight:600;margin:14px 0 6px}.mini{margin:10px 0 2px;color:var(--muted);font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}fieldset.lock:disabled input,fieldset.lock:disabled textarea{background:#f5f5f7;color:#333}fieldset.lock:disabled #add,fieldset.lock:disabled .rm{display:none}.err{background:rgba(192,57,43,.08);color:#8e2a1f}
+.fine{font-size:13px;color:var(--muted)}@media(max-width:640px){.grid2,.nums{grid-template-columns:1fr}.origin-row{grid-template-columns:1fr 130px}dl{grid-template-columns:1fr}.row{grid-template-columns:1fr}.qty,.unit{width:70px}}
 </style></head><body>
 <header><p>QUOTE ${esc(ref)} · ${esc(PACKAGES[b.package].name.toUpperCase())}</p><h1>Review and approve quote</h1></header>
 <main>
 ${approved ? `<div class="msg ok">Approved ${esc(pt(row.quote_approved_at))} and sent to finance. This quote is locked. To change anything, reopen it below and finance will be asked to hold invoicing.</div>` : ""}
 ${reopened ? `<div class="msg warn">Reopened for changes ${esc(pt(row.quote_reopened_at))}. Finance was asked to hold invoicing. Make your edits, then approve again to send the revised quote.</div>` : ""}
 <div id="msg" role="alert"></div>
+<section class="card"><h2>Team notes</h2>
+<p class="fine">Private to the Coffee Del Mundo team. Clients and finance never see these. You can edit them any time, even after approval.</p>
+<label for="teamNotes" class="sr">Team notes</label><textarea id="teamNotes" rows="4" placeholder="Call notes, setup details, follow ups">${esc(row.team_notes ?? "")}</textarea>
+<p class="fine" id="teamNotesSaved">${row.team_notes_updated_at ? `Last saved ${esc(pt(row.team_notes_updated_at))}` : ""}</p>
+<div class="actions"><button type="button" id="saveNotes">Save notes</button></div>
+</section>
 <section class="card"><h2>Request</h2><dl>${info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
 ${b.notes ? `<p><strong>Notes from client:</strong></p><p style="white-space:pre-wrap">${esc(b.notes)}</p>` : ""}</section>
 <fieldset class="lock" ${approved ? "disabled" : ""}>
+<details class="card" id="editOrder"><summary><h2>Edit order details</h2><span class="fine">Change the client, event, flight, flavors, quantities, or client notes</span></summary>
+<form id="order" onsubmit="return false">${orderEditorHtml(b)}
+<div class="actions"><button type="button" class="dark" id="saveOrder">Save order details</button></div>
+<p class="fine" style="text-align:right">Saving updates the request above and the estimate. Line items below do not change until you click "Update line items to match order".</p>
+</form></details>
 <section class="card"><h2>Line items</h2>
+<p><button type="button" id="rebuild">Update line items to match order</button> <span class="fine">Replaces the line items, discount, and delivery with fresh pricing from the order. Your notes for finance are kept.</span></p>
 <table><thead><tr><th>Item</th><th>Qty</th><th>Unit ($)</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody id="lines">${rows}</tbody></table>
 <p><button type="button" id="add">Add line</button></p>
 <div class="row">
@@ -124,6 +149,16 @@ document.querySelectorAll(".actions button").forEach(b=>b.disabled=true);
 try{const r=await fetch(location.pathname,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ref:REF,t:T,action,quote:collect()})});const o=await r.json();
 m.className="msg "+(o.ok?"ok":"err");m.textContent=o.message||(o.ok?"Saved.":"Something went wrong.");if(o.ok&&(action==="approve"||action==="reopen"))setTimeout(()=>location.reload(),1500)}catch(e){m.className="msg err";m.textContent="Could not reach the server. Try again."}
 document.querySelectorAll(".actions button").forEach(b=>b.disabled=false);m.scrollIntoView({behavior:"smooth"})}
+${orderEditorScript()}
+async function post(payload){const r=await fetch(location.pathname,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ref:REF,t:T,...payload})});return r.json().catch(()=>({ok:false,message:"Something went wrong."}))}
+function flash(o){const m=$("#msg");m.className="msg "+(o.ok?"ok":"err");m.innerHTML="";const lines=o.errors&&o.errors.length?o.errors:[o.message||(o.ok?"Saved.":"Something went wrong.")];
+lines.forEach(t=>{const p=document.createElement("div");p.textContent=t;m.appendChild(p)});m.scrollIntoView({behavior:"smooth"})}
+function reloadWith(o){try{sessionStorage.setItem("quoteMsg",JSON.stringify(o))}catch(e){}location.reload()}
+try{const s=sessionStorage.getItem("quoteMsg");if(s){sessionStorage.removeItem("quoteMsg");flash(JSON.parse(s))}}catch(e){}
+$("#saveNotes").onclick=async()=>{const b=$("#saveNotes");b.disabled=true;const o=await post({action:"notes",teamNotes:$("#teamNotes").value});b.disabled=false;
+if(o.ok)$("#teamNotesSaved").textContent=o.message;else flash(o)};
+if($("#saveOrder"))$("#saveOrder").onclick=async()=>{const b=$("#saveOrder");b.disabled=true;const o=await post({action:"details",order:collectOrder()});b.disabled=false;if(o.ok)reloadWith(o);else flash(o)};
+if($("#rebuild"))$("#rebuild").onclick=async()=>{if(!confirm("Replace the line items with fresh pricing from the order? Unsaved line item edits will be lost."))return;const o=await post({action:"rebuild"});if(o.ok)reloadWith(o);else flash(o)};
 if($("#save"))$("#save").onclick=()=>send("save");if($("#approve"))$("#approve").onclick=()=>send("approve");if($("#reopen"))$("#reopen").onclick=()=>send("reopen");recalc();
 </script></body></html>`;
 }
@@ -175,7 +210,52 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       ? `Reopened. Finance (${to.join(" and ")}) was emailed to hold invoicing. You can edit the quote now.`
       : "Reopened, but the email to finance failed. Let them know directly to hold invoicing. You can edit the quote now." });
   }
+  // Private team notes: editable any time, even on an approved quote.
+  if (body.action === "notes") {
+    const notes = String(body.teamNotes ?? "").slice(0, 10000);
+    const at = new Date().toISOString();
+    await env.DB.prepare("UPDATE bookings SET team_notes = ?, team_notes_updated_at = ? WHERE id = ?").bind(notes, at, row.id).run();
+    return json({ ok: true, message: `Notes saved ${new Date(at).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" })} PT` });
+  }
+
   if (row.quote_status === "approved") return json({ ok: false, message: "This quote is approved and locked. Reopen it before making changes." }, 409);
+
+  // Edit every booking detail. Same checks as the survey, but any roast or keg is allowed and past dates are kept.
+  if (body.action === "details") {
+    const v = validateBooking({ ...(body.order ?? {}), sourcePage: row.source_page ?? "" }, new Date(0), ADMIN_AVAILABILITY);
+    if (!v.ok) return json({ ok: false, message: "Not saved.", errors: v.errors }, 400);
+    const d = v.data;
+    const est = estimate({ package: d.package, guests: d.guests, orgType: d.orgType, qty: d.qty, addons: d.addons, menuBoard: d.menuBoard });
+    await env.DB.prepare(`UPDATE bookings SET
+      name = ?, organization = ?, org_type = ?, email = ?, phone = ?, event_date = ?, arrival_time = ?, address = ?, zip = ?, service_area = ?,
+      guests = ?, event_type = ?, budget = ?, package = ?, origins = ?, origin_roasts = ?, cold_brew_flavors = ?, loaf_flavors = ?, cookie_flavors = ?,
+      charter_menu = ?, qty_c96 = ?, qty_c25 = ?, qty_bottles = ?, qty_loaf = ?, qty_packs = ?, addon_hours = ?, addon_favors = ?, addon_loaf = ?,
+      addon_cookies = ?, addon_oat = ?, addon_almond = ?, addon_coconut = ?, menu_board = ?, notes = ?,
+      subtotal = ?, discount = ?, delivery = ?, total_estimate = ?, details_updated_at = ?
+      WHERE id = ?`).bind(
+      d.name, d.organization || null, d.orgType, d.email, d.phone || null, d.eventDate, d.arrivalTime || null, d.address, d.zip, d.serviceArea,
+      d.guests, d.occasion || null, d.budget || null, d.package, JSON.stringify(d.origins),
+      Object.keys(d.originRoasts).length ? JSON.stringify(d.originRoasts) : null,
+      JSON.stringify(d.coldBrewFlavors), JSON.stringify(d.loafFlavors), JSON.stringify(d.cookieFlavors),
+      d.charterMenu ? JSON.stringify(d.charterMenu) : null, d.qty.c96, d.qty.c25, d.qty.bottles, d.qty.loaf, d.qty.packs,
+      d.addons.hours, d.addons.favors, d.addons.loaf, d.addons.cookies, d.addons.oat, d.addons.almond, d.addons.coconut,
+      d.menuBoard ? 1 : 0, d.notes || null,
+      est.customQuote ? null : est.subtotalCents / 100, est.customQuote ? null : est.discountCents / 100,
+      est.deliveryStored, est.totalLabel, new Date().toISOString(), row.id,
+    ).run();
+    return json({ ok: true, message: `Order details saved. New estimate: ${est.totalLabel}. Click "Update line items to match order" to reprice the quote.` });
+  }
+
+  // Replace the line items with a fresh draft from the order as it is now.
+  if (body.action === "rebuild") {
+    const b = rowToBooking(row);
+    const est = estimate({ package: b.package, guests: b.guests, orgType: b.orgType, qty: b.qty, addons: b.addons, menuBoard: b.menuBoard });
+    const fresh = draftFromEstimate(est, orgTypeLabel(b));
+    fresh.notes = currentQuote(row).notes || fresh.notes;
+    const t = quoteTotals(fresh);
+    await env.DB.prepare("UPDATE bookings SET quote_json = ?, quote_total = ? WHERE id = ?").bind(JSON.stringify(fresh), t.totalCents / 100, row.id).run();
+    return json({ ok: true, message: `Line items updated from the order. Quote total ${money(t.totalCents)}.` });
+  }
 
   const q = sanitizeQuote(body.quote);
   if (!q || !q.lines.length) return json({ ok: false, message: "Add at least one line item with a quantity." }, 400);

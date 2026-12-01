@@ -223,3 +223,12 @@ Open `/admin/menu` (same sign in as `/admin`). Check the roasts each destination
 ## Changing an approved quote
 
 Approved quotes are locked. Open the quote (Review quote on `/admin`, or the link in the team email) and click **Reopen for changes**. Finance gets an email to hold invoicing, the quote becomes editable, and the inquiries page shows it as Reopened. Make your edits and click **Approve and send revised quote**: finance receives the new quote with "Revised:" in the subject and a banner saying it replaces the earlier one.
+
+## Editing an order and team notes
+
+On the quote page (Review quote on `/admin`, or the link in the team email):
+
+- **Team notes**: private notes for the team, never shown to the client or finance. Save them any time, even after approval. They also show on `/admin` and in the CSV.
+- **Edit order details**: open the section to change the client (name, organization, email, phone, booking for), the event (date, time, guests, address, ZIP, occasion, budget), the flight (package, destinations and roasts, cold brew, loaf, and cookie flavors, charter menu, quantities, add-ons, menu board), and the client's notes. Uncheck a flavor to remove it. Saving runs the same checks as the survey and updates the estimate.
+- **Update line items to match order**: replaces the quote's line items with fresh pricing from the edited order (your notes for finance are kept). Line items never change on their own.
+- Approved quotes are locked: reopen first to edit the order or line items.

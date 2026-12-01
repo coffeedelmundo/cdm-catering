@@ -85,3 +85,8 @@ ALTER TABLE bookings ADD COLUMN service_area TEXT;  -- la, border, outside
 
 -- Reopening approved quotes (migration 0009). quote_status: draft (NULL), approved, reopened.
 ALTER TABLE bookings ADD COLUMN quote_reopened_at TEXT;
+
+-- Team notes and order edits on the quote page (migration 0010).
+ALTER TABLE bookings ADD COLUMN team_notes TEXT;
+ALTER TABLE bookings ADD COLUMN team_notes_updated_at TEXT;
+ALTER TABLE bookings ADD COLUMN details_updated_at TEXT;
