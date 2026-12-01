@@ -84,7 +84,7 @@ a{color:#00775c}.btn{display:inline-flex;align-items:center;min-height:40px;padd
 .pill{display:inline-block;margin-top:4px;padding:1px 8px;border:1.5px solid #d0d0d0;border-radius:3px;font:11px JetBrains Mono,monospace;color:#555}.pill.ok{border-color:#009473;color:#00775c}
 .msg{padding:12px 14px;border-radius:4px;margin-bottom:16px;font-weight:600;background:rgba(0,148,115,.1);color:#00775c}.empty{color:#555;padding:12px 0}
 </style></head><body>
-<header><div><p>CDM CATERING</p><h1>Inquiries</h1></div><a class="btn dark" href="/admin?format=csv">Download CSV</a></header>
+<header><div><p>CDM CATERING</p><h1>Inquiries</h1></div><div><a class="btn" href="/admin/menu">Menu settings</a><a class="btn dark" href="/admin?format=csv">Download CSV</a></div></header>
 <main>
 ${msg ? `<div class="msg" role="status">${esc(msg)}</div>` : ""}
 <section class="card"><h2>Catering requests (${bookings.length})</h2>

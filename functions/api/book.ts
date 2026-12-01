@@ -4,6 +4,7 @@
 // The browser's total is never trusted; everything is repriced from submitted quantities.
 
 import { validateBooking, type Booking } from "../../src/validate";
+import { loadAvailability } from "../../src/menu-store";
 import { estimate, PACKAGES, type Estimate } from "../../src/pricing";
 import { clientConfirmation } from "../../emails/client-confirmation";
 import { teamNotification } from "../../emails/team-notification";
@@ -87,8 +88,8 @@ async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: str
       origins, cold_brew_flavors, loaf_flavors,
       qty_c96, qty_c25, qty_bottles, qty_loaf, qty_packs,
       addon_hours, addon_favors, addon_loaf, menu_board, notes,
-      subtotal, discount, delivery, total_estimate, budget, addon_cookies, cookie_flavors, charter_menu
-    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      subtotal, discount, delivery, total_estimate, budget, addon_cookies, cookie_flavors, charter_menu, origin_roasts
+    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       temp, createdAt, b.sourcePage || null, b.name, b.organization || null, b.orgType, b.email, b.phone || null,
@@ -99,6 +100,7 @@ async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: str
       est.customQuote ? null : est.subtotalCents / 100,
       est.customQuote ? null : est.discountCents / 100,
       est.deliveryStored, est.totalLabel, b.budget || null, b.addons.cookies, JSON.stringify(b.cookieFlavors), b.charterMenu ? JSON.stringify(b.charterMenu) : null,
+      Object.keys(b.originRoasts).length ? JSON.stringify(b.originRoasts) : null,
     )
     .run();
   const id = Number(result.meta.last_row_id);
@@ -117,7 +119,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   // 1. Validate
-  const v = validateBooking(body);
+  const v = validateBooking(body, new Date(), await loadAvailability(env.DB));
   if (!v.ok) return json({ ok: false, errors: v.errors }, 400);
   const b = v.data;
   if (!b.sourcePage) b.sourcePage = request.headers.get("referer") ?? "";

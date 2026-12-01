@@ -2,7 +2,8 @@
 // Pricing comes from src/pricing.ts (bundled to pricing.js by `npm run build`),
 // the same module the server uses to reprice every request.
 import {
-  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, CHARTER_ORIGINS, HOT_ROASTS, charterDrinkName, charterExtras,
+  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, HOT_ROASTS, charterDrinkName, charterExtras,
+  ROASTS, DEFAULT_AVAILABILITY, normalizeAvailability, originsWithRoast, hotOrigins, kegOrigins, kegPicksRequired, roastLabel,
   ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
@@ -20,13 +21,20 @@ const ADDON_HINTS = { hours: "$30 per hour", favors: "$6.50 / $6.25 / $6.00 by v
 const blank = () => ({
   name: "", organization: "", email: "", phone: "", orgType: "business",
   eventDate: "", arrivalTime: "", guests: "", address: "", occasion: "", budget: "",
-  package: null, origins: [], coldBrewFlavors: [], loafFlavors: [], cookieFlavors: [],
+  package: null, origins: [], originRoasts: {}, coldBrewFlavors: [], loafFlavors: [], cookieFlavors: [],
   charterMenu: { medium: "", dark: "", coldOrigins: [], coffees: [], teas: [] },
   qty: { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 },
   addons: { hours: 0, favors: 0, loaf: 0, cookies: 0 }, menuBoard: false, notes: "",
 });
 
 let state = blank();
+// Roast and keg availability. Starts from the defaults, then loads the team's live settings from /api/menu.
+let availability = normalizeAvailability(DEFAULT_AVAILABILITY);
+const originsIn = (ids) => ORIGINS.filter((o) => ids.includes(o.id));
+const joinNames = (ids, word) => {
+  const n = originsIn(ids).map((o) => o.name);
+  return n.length < 2 ? (n[0] ?? "none right now") : `${n.slice(0, -1).join(", ")} ${word} ${n[n.length - 1]}`;
+};
 let step = 1;
 let seededFor = "";
 let turnstileWidget = null;
@@ -53,7 +61,28 @@ function renderOriginCards() {
       <h3>${esc(o.name)}</h3>
       <p class="detail">${esc(o.detail)}</p>
       <p class="notes">${esc(o.notes)}</p>
+      <p class="roasts">${availability[o.id].roasts.length ? `Roasts: ${esc(availability[o.id].roasts.map(roastLabel).join(", "))}` : "Not roasting right now"}</p>
+      ${availability[o.id].keg ? `<span class="tag tag-jade">On cold brew keg</span>` : ""}
     </li>`).join("");
+}
+
+// Landing page copy that names the charter origins.
+function renderMenuCopy() {
+  const hot = [...new Set([...originsWithRoast(availability, "medium"), ...originsWithRoast(availability, "dark")])];
+  $$('[data-menu="hot-list"]').forEach((el) => { el.textContent = joinNames(hot, "or"); });
+  $$('[data-menu="keg-list"]').forEach((el) => { el.textContent = joinNames(kegOrigins(availability), "and"); });
+}
+
+async function loadMenu() {
+  try {
+    const res = await fetch("api/menu");
+    if (!res.ok) return;
+    const data = await res.json();
+    availability = normalizeAvailability(data.availability);
+  } catch { return; }
+  renderOriginCards();
+  renderMenuCopy();
+  if (step === 4 && state.package) renderDestination();
 }
 
 function applySeasonal() {
@@ -239,8 +268,8 @@ function charterMenuFields() {
   const cm = state.charterMenu;
   const inc = CHARTER_INCLUDED;
   return `<p class="charter-intro">Every charter is a tasting flight of single origins. Each destination has its own distinct flavor, so pick the ones your guests will love. Your charter includes the picks below; more options are welcome at an additional cost.</p>
-    ${HOT_ROASTS.map((r) => `<fieldset class="field"><legend>Hot coffee, ${esc(r.label.toLowerCase())}: choose 1 destination</legend>${originTiles(`charter_${r.id}`, "radio", cm[r.id], CHARTER_ORIGINS)}</fieldset>`).join("")}
-    <fieldset class="field"><legend>Cold brew keg: choose ${inc.coldOrigins} destinations</legend>${originTiles("charterCold", "checkbox", cm.coldOrigins, CHARTER_ORIGINS)}</fieldset>
+    ${HOT_ROASTS.map((r) => `<fieldset class="field"><legend>Hot coffee, ${esc(r.label.toLowerCase())}: choose 1 destination</legend>${originTiles(`charter_${r.id}`, "radio", cm[r.id], originsIn(originsWithRoast(availability, r.id)))}</fieldset>`).join("")}
+    <fieldset class="field"><legend>Cold brew keg: choose ${kegPicksRequired(availability)} ${kegPicksRequired(availability) === 1 ? "destination" : "destinations"}</legend>${originTiles("charterCold", "checkbox", cm.coldOrigins, originsIn(kegOrigins(availability)))}</fieldset>
     <fieldset class="field"><legend>Drink flavors: choose ${inc.coffees}</legend>${drinkCards("coffee", "charterCoffee", cm.coffees)}</fieldset>
     <fieldset class="field"><legend>Tea: choose ${inc.teas}</legend>${drinkCards("tea", "charterTea", cm.teas)}</fieldset>
     <p class="warn extras-line" id="charter-extras" role="status">${charterExtrasNote()}</p>`;
@@ -251,7 +280,12 @@ function renderDestination() {
   let html = `<div class="callout"><strong>Our recommendation:</strong> ${esc(p.recommendation)}</div>`;
   if (p.origins) {
     const [min, max] = p.origins;
-    html += `<fieldset class="field"><legend>${min === max ? `Choose exactly ${max} destinations` : `Choose up to ${max} destinations`}</legend>${checkboxGroup("origins", ORIGINS, state.origins, max)}</fieldset>`;
+    html += `<fieldset class="field"><legend>${min === max ? `Choose exactly ${max} destinations` : `Choose up to ${max} destinations`}</legend>${checkboxGroup("origins", originsIn(hotOrigins(availability)), state.origins, max)}</fieldset>`;
+    if (state.origins.length) html += `<fieldset class="field"><legend>Choose your roast</legend>${state.origins.map((id) => {
+      const o = ORIGINS.find((x) => x.id === id);
+      return `<div class="roast-row"><span class="roast-origin">${esc(o.name)}</span><div class="chips">${availability[id].roasts.map((r) =>
+        `<label class="chip"><input type="radio" name="roast:${id}" value="${r}" ${state.originRoasts[id] === r ? "checked" : ""}><span>${esc(roastLabel(r))}</span></label>`).join("")}</div></div>`;
+    }).join("")}</fieldset>`;
   }
   if (p.setMenu) html += charterMenuFields();
   if (p.coldBrew) html += `<fieldset class="field"><legend>Cold brew flavors</legend>${coldBrewTiles(state.coldBrewFlavors)}</fieldset>`;
@@ -317,7 +351,10 @@ function estimateHTML(est) {
 
 function renderReview() {
   const p = PACKAGES[state.package];
-  const originNames = state.origins.map((id) => ORIGINS.find((o) => o.id === id)?.name).filter(Boolean);
+  const originNames = state.origins.map((id) => {
+    const name = ORIGINS.find((o) => o.id === id)?.name;
+    return name && state.originRoasts[id] ? `${name} (${roastLabel(state.originRoasts[id]).toLowerCase()} roast)` : name;
+  }).filter(Boolean);
   const rows = [
     ["Passenger", state.name], ["Organization", state.organization || "Not provided"],
     ["Email", state.email], ["Phone", state.phone || "Not provided"],
@@ -420,7 +457,7 @@ function validateStep(n) {
       const cm = state.charterMenu;
       if (!cm.medium) errs.push("Choose a destination for your medium roast.");
       if (!cm.dark) errs.push("Choose a destination for your dark roast.");
-      if (cm.coldOrigins.length < CHARTER_INCLUDED.coldOrigins) errs.push(`Choose ${CHARTER_INCLUDED.coldOrigins} destinations for your cold brew keg.`);
+      if (cm.coldOrigins.length < kegPicksRequired(availability)) errs.push(`Choose ${kegPicksRequired(availability)} destinations for your cold brew keg.`);
       if (cm.coffees.length < CHARTER_INCLUDED.coffees) errs.push(`Choose ${CHARTER_INCLUDED.coffees} drink flavors.`);
       if (cm.teas.length < CHARTER_INCLUDED.teas) errs.push("Choose a tea.");
     }
@@ -428,6 +465,9 @@ function validateStep(n) {
       const [min, max] = p.origins;
       if (state.origins.length < min || state.origins.length > max) {
         errs.push(min === max ? `Please choose exactly ${max} destinations.` : `Please choose ${min} or ${max} destinations.`);
+      }
+      for (const id of state.origins) {
+        if (!state.originRoasts[id]) errs.push(`Choose a roast for ${ORIGINS.find((o) => o.id === id)?.name}.`);
       }
     }
     if (p.coldBrew && !state.coldBrewFlavors.length) errs.push("Please choose at least one cold brew flavor.");
@@ -544,8 +584,19 @@ function onInput(e) {
     if (note) note.textContent = charterExtrasNote();
     return;
   }
+  if (t.name?.startsWith("roast:")) { state.originRoasts[t.name.slice(6)] = t.value; return; }
   if (["origins", "coldBrewFlavors", "loafFlavors", "cookieFlavors"].includes(t.name)) {
     state[t.name] = $$(`input[name="${t.name}"]:checked`, form).map((i) => i.value);
+    if (t.name === "origins") {
+      // Keep roasts only for chosen origins; fill in the roast when there is just one.
+      const kept = {};
+      for (const id of state.origins) {
+        const options = availability[id]?.roasts ?? [];
+        kept[id] = options.includes(state.originRoasts[id]) ? state.originRoasts[id] : options.length === 1 ? options[0] : undefined;
+        if (!kept[id]) delete kept[id];
+      }
+      state.originRoasts = kept;
+    }
     if (t.name === "origins") renderDestinationKeepFocus(t);
     return;
   }
@@ -612,7 +663,7 @@ form.addEventListener("click", (e) => {
   if (pick) {
     if (state.package !== pick.dataset.pkg) {
       state.package = pick.dataset.pkg;
-      state.origins = []; state.coldBrewFlavors = []; state.loafFlavors = []; state.cookieFlavors = [];
+      state.origins = []; state.originRoasts = {}; state.coldBrewFlavors = []; state.loafFlavors = []; state.cookieFlavors = [];
       state.charterMenu = { medium: "", dark: "", coldOrigins: [], coffees: [], teas: [] };
       state.addons = { hours: 0, favors: 0, loaf: 0, cookies: 0 };
       seedQuantities(true);
@@ -664,6 +715,8 @@ $$("[data-pick]").forEach((a) => a.addEventListener("click", () => {
 // ---------- Init ----------
 applySeasonal();
 renderOriginCards();
+renderMenuCopy();
+loadMenu();
 renderCharterMenu();
 renderStaticControls();
 $("#f-date").min = todayISO();

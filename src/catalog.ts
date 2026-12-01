@@ -133,9 +133,55 @@ export const CHARTER_DRINKS: CharterDrink[] = [
 ];
 /** What every charter includes. More than this is allowed and billed as extra options. */
 export const CHARTER_INCLUDED = { coldOrigins: 2, coffees: 3, teas: 1 } as const;
-/** Origins we roast medium and dark and keep on cold brew keg for charters. */
-export const CHARTER_ORIGIN_IDS = ["el-salvador", "mexico"];
-export const CHARTER_ORIGINS = ORIGINS.filter((o) => CHARTER_ORIGIN_IDS.includes(o.id));
+
+// ---------- Roast and keg availability (edited by the team at /admin/menu, stored in D1) ----------
+export type Roast = "light" | "medium" | "dark";
+export const ROASTS: { id: Roast; label: string }[] = [
+  { id: "light", label: "Light" },
+  { id: "medium", label: "Medium" },
+  { id: "dark", label: "Dark" },
+];
+export interface OriginAvailability { roasts: Roast[]; keg: boolean }
+export type Availability = Record<string, OriginAvailability>;
+/** Used until the team saves settings, and if the settings table cannot be read. */
+export const DEFAULT_AVAILABILITY: Availability = {
+  "ethiopia": { roasts: ["light"], keg: false },
+  "el-salvador": { roasts: ["medium", "dark"], keg: true },
+  "mexico": { roasts: ["medium", "dark"], keg: true },
+  "colombia": { roasts: ["light"], keg: false },
+  "cameroon": { roasts: ["light"], keg: false },
+};
+
+/** Clean any stored or submitted availability; origins it does not mention fall back to the defaults. */
+export function normalizeAvailability(raw: any): Availability {
+  const out: Availability = {};
+  for (const o of ORIGINS) {
+    const r = raw && typeof raw === "object" ? raw[o.id] : null;
+    const d = DEFAULT_AVAILABILITY[o.id];
+    out[o.id] = r && typeof r === "object"
+      ? { roasts: ROASTS.map((x) => x.id).filter((x) => Array.isArray(r.roasts) && r.roasts.includes(x)), keg: Boolean(r.keg) }
+      : { roasts: [...d.roasts], keg: d.keg };
+  }
+  return out;
+}
+/** Origins available in a given roast. */
+export function originsWithRoast(av: Availability, roast: Roast): string[] {
+  return ORIGINS.filter((o) => av[o.id]?.roasts.includes(roast)).map((o) => o.id);
+}
+/** Origins we brew hot at all (any roast). */
+export function hotOrigins(av: Availability): string[] {
+  return ORIGINS.filter((o) => (av[o.id]?.roasts.length ?? 0) > 0).map((o) => o.id);
+}
+export function kegOrigins(av: Availability): string[] {
+  return ORIGINS.filter((o) => av[o.id]?.keg).map((o) => o.id);
+}
+/** Keg picks a charter needs: the included count, or fewer if fewer origins are on keg. */
+export function kegPicksRequired(av: Availability): number {
+  return Math.min(CHARTER_INCLUDED.coldOrigins, kegOrigins(av).length);
+}
+export function roastLabel(id: string): string {
+  return ROASTS.find((r) => r.id === id)?.label ?? id;
+}
 export const HOT_ROASTS = [
   { id: "medium", label: "Medium roast" },
   { id: "dark", label: "Dark roast" },

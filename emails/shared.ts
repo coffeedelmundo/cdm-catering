@@ -1,6 +1,6 @@
 // Helpers shared by both emails: escaping, date formats, and the booking summary rows.
 
-import { PACKAGES, ORIGINS, ORG_TYPES, QTY_LABELS, ADDON_LABELS, HOTLINE, budgetById, charterDrinkName, originLabel, charterExtras } from "../src/catalog";
+import { PACKAGES, ORIGINS, ORG_TYPES, QTY_LABELS, ADDON_LABELS, HOTLINE, budgetById, charterDrinkName, originLabel, charterExtras, roastLabel } from "../src/catalog";
 import { money, type Estimate } from "../src/pricing";
 import type { Booking } from "../src/validate";
 
@@ -67,7 +67,8 @@ export function destinationsText(b: Booking): string {
   if (!b.origins.length) return "Not applicable";
   return b.origins.map((id) => {
     const o = ORIGINS.find((x) => x.id === id);
-    return o ? `${o.name} (${o.detail})` : id;
+    const roast = b.originRoasts?.[id] ? `, ${roastLabel(b.originRoasts[id]).toLowerCase()} roast` : "";
+    return o ? `${o.name} (${o.detail}${roast})` : id;
   }).join(", ");
 }
 

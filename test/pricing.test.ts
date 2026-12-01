@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { estimate, startingQuantities, recommendedPackage, bottleRate, money } from "../src/pricing";
 import { validateBooking } from "../src/validate";
-import { charterExtras, normalizeCharterMenu } from "../src/catalog";
+import { charterExtras, normalizeCharterMenu, DEFAULT_AVAILABILITY } from "../src/catalog";
 
 const base = { orgType: "business" as const, qty: {}, addons: {}, menuBoard: false };
 
@@ -110,7 +110,15 @@ test("validation rejects bad input and ignores browser totals", () => {
   assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, teas: [] } }, now).ok, false, "needs a tea");
   assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da", "cacao", "japan-matcha"] } }, now).ok, false, "tea is not a coffee flavor");
   assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coldOrigins: ["mexico", "mexico"] } }, now).ok, false, "cold brew origins must differ");
-  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, medium: "ethiopia" } }, now).ok, false, "hot roasts are El Salvador or Mexico only");
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, medium: "ethiopia" } }, now).ok, false, "charter medium roast must be an origin we have in medium");
+  const custom = { ...DEFAULT_AVAILABILITY, ethiopia: { roasts: ["medium"], keg: true } } as any;
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, medium: "ethiopia", coldOrigins: ["ethiopia", "mexico"] } }, now, custom).ok, true, "admin settings change what charters can pick");
+  const econ = { ...good, package: "economy", origins: ["ethiopia"], qty: { c96: 2 }, charterMenu: null };
+  assert.equal(validateBooking(econ, now).ok, false, "economy needs a roast");
+  assert.equal(validateBooking({ ...econ, originRoasts: { ethiopia: "dark" } }, now).ok, false, "roast must be available");
+  const econOk = validateBooking({ ...econ, originRoasts: { ethiopia: "light" } }, now);
+  assert.equal(econOk.ok, true, "available roast accepted");
+  if (econOk.ok) assert.deepEqual(econOk.data.originRoasts, { ethiopia: "light" });
   const extra = validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da", "cacao", "caramelo", "cacao-blanco"], teas: ["japan-matcha", "thailand-tea"] } }, now);
   assert.equal(extra.ok, true, "extra picks are allowed");
   if (extra.ok) assert.equal(charterExtras(extra.data.charterMenu), 2);

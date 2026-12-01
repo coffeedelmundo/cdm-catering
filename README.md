@@ -215,3 +215,7 @@ Still open from the spec:
 - Bean types for El Salvador, Mexico, and Colombia (`ORIGINS` in `src/catalog.ts`)
 - Real logo export to replace `public/logo.svg` and the text mark in the nav
 - Delivery pricing for First Class under $150 and the holiday drop-off packages (currently "Quoted at confirmation")
+
+## Menu settings (roasts and kegs)
+
+Open `/admin/menu` (same sign in as `/admin`). Check the roasts each destination comes in (light, medium, dark) and which destinations are on cold brew keg, then Save. Within a minute the landing page, the survey, and booking checks use the new settings. Economy and First Class clients pick a roast for each destination; Private Charter clients pick their medium roast, dark roast, and keg destinations from these settings.

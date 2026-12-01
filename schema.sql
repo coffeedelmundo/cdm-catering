@@ -65,3 +65,11 @@ CREATE TABLE IF NOT EXISTS leads (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- Roast and keg availability per origin, edited at /admin/menu (migration 0006).
+CREATE TABLE IF NOT EXISTS origin_settings (
+  origin_id TEXT PRIMARY KEY,
+  roasts TEXT NOT NULL DEFAULT '[]',
+  keg INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT
+);

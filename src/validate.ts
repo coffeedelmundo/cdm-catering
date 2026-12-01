@@ -1,7 +1,7 @@
 // Server side validation for a booking request. Returns clean, typed data or a list of errors.
 
 import {
-  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, CHARTER_ORIGIN_IDS, type CharterMenu, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
+  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, type CharterMenu, DEFAULT_AVAILABILITY, originsWithRoast, hotOrigins, kegOrigins, kegPicksRequired, type Availability, type Roast, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
   type PackageId, type OrgType,
 } from "./catalog";
 import { normalize, type Quantities, type Addons } from "./pricing";
@@ -21,6 +21,8 @@ export interface Booking {
   budget: string;
   package: PackageId;
   origins: string[];
+  /** Roast chosen for each origin (Economy and First Class). */
+  originRoasts: Record<string, Roast>;
   coldBrewFlavors: string[];
   loafFlavors: string[];
   cookieFlavors: string[];
@@ -50,7 +52,7 @@ export function todayPacific(now = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 }
 
-export function validateBooking(body: any, now = new Date()): { ok: true; data: Booking } | { ok: false; errors: string[] } {
+export function validateBooking(body: any, now = new Date(), av: Availability = DEFAULT_AVAILABILITY): { ok: true; data: Booking } | { ok: false; errors: string[] } {
   const errors: string[] = [];
   if (!body || typeof body !== "object") return { ok: false, errors: ["Request body must be JSON."] };
 
@@ -81,12 +83,18 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
     return { ok: false, errors };
   }
 
-  const originIds = ORIGINS.map((o) => o.id) as string[];
-  const origins = def.origins ? pickList(body.origins, originIds) : [];
+  const origins = def.origins ? pickList(body.origins, hotOrigins(av)) : [];
+  const originRoasts: Record<string, Roast> = {};
   if (def.origins) {
     const [min, max] = def.origins;
     if (origins.length < min || origins.length > max) {
       errors.push(min === max ? `Choose exactly ${min} destinations.` : `Choose ${min} to ${max} destinations.`);
+    }
+    const asked = body.originRoasts && typeof body.originRoasts === "object" ? body.originRoasts : {};
+    for (const id of origins) {
+      const r = asked[id];
+      if (av[id]?.roasts.includes(r)) originRoasts[id] = r;
+      else errors.push(`Choose a roast for ${ORIGINS.find((o) => o.id === id)?.name ?? id}.`);
     }
   }
   const coldBrewFlavors = def.coldBrew ? pickList(body.coldBrewFlavors, COLD_BREW_FLAVORS) : [];
@@ -103,16 +111,16 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
   let charterMenu: CharterMenu | null = null;
   if (def.setMenu) {
     const cm = body.charterMenu ?? {};
-    const medium = CHARTER_ORIGIN_IDS.includes(cm.medium) ? String(cm.medium) : "";
-    const dark = CHARTER_ORIGIN_IDS.includes(cm.dark) ? String(cm.dark) : "";
+    const medium = originsWithRoast(av, "medium").includes(cm.medium) ? String(cm.medium) : "";
+    const dark = originsWithRoast(av, "dark").includes(cm.dark) ? String(cm.dark) : "";
     const coffeeIds = CHARTER_DRINKS.filter((d) => d.kind === "coffee").map((d) => d.id);
     const teaIds = CHARTER_DRINKS.filter((d) => d.kind === "tea").map((d) => d.id);
-    const coldOrigins = pickList(cm.coldOrigins, CHARTER_ORIGIN_IDS);
+    const coldOrigins = pickList(cm.coldOrigins, kegOrigins(av));
     const coffees = pickList(cm.coffees, coffeeIds);
     const teas = pickList(cm.teas, teaIds);
     if (!medium) errors.push("Choose a destination for your medium roast.");
     if (!dark) errors.push("Choose a destination for your dark roast.");
-    if (coldOrigins.length < CHARTER_INCLUDED.coldOrigins) errors.push(`Choose ${CHARTER_INCLUDED.coldOrigins} different destinations for your cold brew keg.`);
+    if (coldOrigins.length < kegPicksRequired(av)) errors.push(`Choose ${kegPicksRequired(av)} different destinations for your cold brew keg.`);
     if (coffees.length < CHARTER_INCLUDED.coffees) errors.push(`Choose ${CHARTER_INCLUDED.coffees} drink flavors.`);
     if (teas.length < CHARTER_INCLUDED.teas) errors.push("Choose a tea.");
     charterMenu = { medium, dark, coldOrigins, coffees, teas };
@@ -132,7 +140,7 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
       budget: budgetById(body.budget) ? String(body.budget) : "",
       organization: str(body.organization, 160),
       phone: str(body.phone, 40),
-      package: pkg, origins, coldBrewFlavors, loafFlavors, cookieFlavors, charterMenu, qty, addons, menuBoard,
+      package: pkg, origins, originRoasts, coldBrewFlavors, loafFlavors, cookieFlavors, charterMenu, qty, addons, menuBoard,
       notes: str(body.notes, 4000),
       sourcePage: str(body.sourcePage, 300),
       turnstileToken: str(body.turnstileToken, 4096),
