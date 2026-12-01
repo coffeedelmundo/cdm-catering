@@ -232,3 +232,7 @@ On the quote page (Review quote on `/admin`, or the link in the team email):
 - **Edit order details**: open the section to change the client (name, organization, email, phone, booking for), the event (date, time, guests, address, ZIP, occasion, budget), the flight (package, destinations and roasts, cold brew, loaf, and cookie flavors, charter menu, quantities, add-ons, menu board), and the client's notes. Uncheck a flavor to remove it. Saving runs the same checks as the survey and updates the estimate.
 - **Update line items to match order**: replaces the quote's line items with fresh pricing from the edited order (your notes for finance are kept). Line items never change on their own.
 - Approved quotes are locked: reopen first to edit the order or line items.
+
+## Quote PDFs
+
+Click **Download PDF** next to any request on `/admin`, or at the top of a quote page. The PDF is client ready: logo, quote number and date, who it is for, event details, the menu, line items, discount, delivery, and total, plus the fine print. Drafts are labeled "QUOTE (DRAFT)"; approved quotes say "QUOTE". It always shows the last saved version of the quote. Team notes and notes for finance are never included. Built with pdf-lib in `src/quote-pdf.ts`, served by `functions/quote-pdf.ts` using the same signed links as the quote page.

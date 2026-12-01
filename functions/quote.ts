@@ -11,6 +11,7 @@
 import { estimate, money, PACKAGES } from "../src/pricing";
 import { draftFromEstimate, quoteTotals, sanitizeQuote, type Quote } from "../src/quote";
 import { rowToBooking } from "../src/rows";
+import { currentQuote } from "../src/quote-current";
 import { verifyRef, addressList } from "../src/sign";
 import { approvedQuote } from "../emails/approved-quote";
 import { validateBooking } from "../src/validate";
@@ -35,15 +36,7 @@ async function load(env: Env, ref: string) {
   return env.DB.prepare("SELECT * FROM bookings WHERE ref = ?").bind(ref).first<Record<string, any>>();
 }
 
-function currentQuote(row: Record<string, any>): Quote {
-  if (row.quote_json) {
-    try { return JSON.parse(row.quote_json) as Quote; } catch { /* fall through to a fresh draft */ }
-  }
-  const b = rowToBooking(row);
-  const est = estimate({ package: b.package, guests: b.guests, orgType: b.orgType, qty: b.qty, addons: b.addons, menuBoard: b.menuBoard });
-  const q = draftFromEstimate(est, orgTypeLabel(b));
-  return q;
-}
+
 
 const dollars = (c: number) => (c / 100).toFixed(2);
 
@@ -81,7 +74,9 @@ input,textarea{width:100%;min-height:44px;padding:8px 10px;font:inherit;border:1
 .rm{border-color:var(--border)}.primary{background:var(--gold);border-color:var(--gold);text-transform:uppercase;letter-spacing:.06em}.dark{background:#000;color:#fff;text-transform:uppercase;letter-spacing:.06em}
 .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}label{display:block;font-weight:600;margin-bottom:4px}
 .total{display:flex;justify-content:space-between;font:700 24px "Barlow Condensed",sans-serif;text-transform:uppercase;margin-top:12px}.total span:last-child{font-family:JetBrains Mono,monospace;color:var(--jade)}
-.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}.msg{padding:12px 14px;border-radius:4px;margin-bottom:16px;font-weight:600}.ok{background:rgba(0,148,115,.1);color:var(--jade)}.warn{background:rgba(255,186,0,.15);color:#5c4300}fieldset.lock{border:0;padding:0;margin:0;min-width:0}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}.msg{padding:12px 14px;border-radius:4px;margin-bottom:16px;font-weight:600}.ok{background:rgba(0,148,115,.1);color:var(--jade)}.warn{background:rgba(255,186,0,.15);color:#5c4300}.qhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.pdf{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:4px;background:var(--gold);color:#000;font:600 14px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em;text-decoration:none}
+fieldset.lock{border:0;padding:0;margin:0;min-width:0}
 summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary h2{display:inline-block;margin-right:12px}summary h2::before{content:"+ ";color:var(--jade)}details[open] summary h2::before{content:"− "}
 fieldset.group{border:1px solid var(--border);border-radius:6px;padding:12px 14px;margin:14px 0}fieldset.group legend{font-weight:600;padding:0 6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}select{width:100%;min-height:44px;padding:8px 10px;font:inherit;border:1.5px solid var(--border);border-radius:4px;background:#fff}
@@ -91,7 +86,8 @@ fieldset.group{border:1px solid var(--border);border-radius:6px;padding:12px 14p
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}fieldset.lock:disabled input,fieldset.lock:disabled textarea{background:#f5f5f7;color:#333}fieldset.lock:disabled #add,fieldset.lock:disabled .rm{display:none}.err{background:rgba(192,57,43,.08);color:#8e2a1f}
 .fine{font-size:13px;color:var(--muted)}@media(max-width:640px){.grid2,.nums{grid-template-columns:1fr}.origin-row{grid-template-columns:1fr 130px}dl{grid-template-columns:1fr}.row{grid-template-columns:1fr}.qty,.unit{width:70px}}
 </style></head><body>
-<header><p>QUOTE ${esc(ref)} · ${esc(PACKAGES[b.package].name.toUpperCase())}</p><h1>Review and approve quote</h1></header>
+<header class="qhead"><div><p>QUOTE ${esc(ref)} · ${esc(PACKAGES[b.package].name.toUpperCase())}</p><h1>Review and approve quote</h1></div>
+<a class="pdf" href="/quote-pdf?ref=${encodeURIComponent(ref)}&amp;t=${encodeURIComponent(t)}" download>Download PDF</a></header>
 <main>
 ${approved ? `<div class="msg ok">Approved ${esc(pt(row.quote_approved_at))} and sent to finance. This quote is locked. To change anything, reopen it below and finance will be asked to hold invoicing.</div>` : ""}
 ${reopened ? `<div class="msg warn">Reopened for changes ${esc(pt(row.quote_reopened_at))}. Finance was asked to hold invoicing. Make your edits, then approve again to send the revised quote.</div>` : ""}
@@ -108,7 +104,7 @@ ${b.notes ? `<p><strong>Notes from client:</strong></p><p style="white-space:pre
 <details class="card" id="editOrder"><summary><h2>Edit order details</h2><span class="fine">Change the client, event, flight, flavors, quantities, or client notes</span></summary>
 <form id="order" onsubmit="return false">${orderEditorHtml(b)}
 <div class="actions"><button type="button" class="dark" id="saveOrder">Save order details</button></div>
-<p class="fine" style="text-align:right">Saving updates the request above and the estimate. Line items below do not change until you click "Update line items to match order".</p>
+<p class="fine" style="text-align:right">The PDF shows the last saved quote, so save your draft before downloading. Saving updates the request above and the estimate. Line items below do not change until you click "Update line items to match order".</p>
 </form></details>
 <section class="card"><h2>Line items</h2>
 <p><button type="button" id="rebuild">Update line items to match order</button> <span class="fine">Replaces the line items, discount, and delivery with fresh pricing from the order. Your notes for finance are kept.</span></p>

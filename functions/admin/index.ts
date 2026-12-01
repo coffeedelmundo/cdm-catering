@@ -53,7 +53,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       <td>${esc(PACKAGES[r.package as PackageId]?.name ?? r.package)}<br><small>Budget: ${esc(budgetById(r.budget)?.label ?? "Not given")}</small></td>
       <td class="num">${esc(r.quote_total != null ? "$" + Number(r.quote_total).toFixed(2) : r.total_estimate)}<br>${quote}</td>
       <td class="actions">
-        ${link ? `<a class="btn" href="${esc(link)}">Review quote</a>` : ""}
+        ${link ? `<a class="btn" href="${esc(link)}">Review quote</a><a class="btn light" href="${esc(link.replace("/quote?", "/quote-pdf?"))}" download>Download PDF</a>` : ""}
         <form method="post" action="/admin/resend" onsubmit="return confirm('Resend both emails for ${esc(r.ref)} to the client and the team?')">
           <input type="hidden" name="ref" value="${esc(r.ref)}"><button class="btn light">Resend emails</button>
         </form>
