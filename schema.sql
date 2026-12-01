@@ -82,3 +82,6 @@ ALTER TABLE bookings ADD COLUMN addon_coconut INTEGER DEFAULT 0;
 -- Event ZIP and LA County service area check (migration 0008).
 ALTER TABLE bookings ADD COLUMN zip TEXT;
 ALTER TABLE bookings ADD COLUMN service_area TEXT;  -- la, border, outside
+
+-- Reopening approved quotes (migration 0009). quote_status: draft (NULL), approved, reopened.
+ALTER TABLE bookings ADD COLUMN quote_reopened_at TEXT;

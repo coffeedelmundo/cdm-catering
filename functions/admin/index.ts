@@ -44,7 +44,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   const rows = await Promise.all(bookings.map(async (r) => {
     const link = await reviewLink(env, url.origin, r.ref);
-    const quote = r.quote_status === "approved" ? `<span class="pill ok">Approved</span>` : `<span class="pill">Draft</span>`;
+    const quote = r.quote_status === "approved" ? `<span class="pill ok">Approved</span>` : r.quote_status === "reopened" ? `<span class="pill warn">Reopened</span>` : `<span class="pill">Draft</span>`;
     return `<tr>
       <td><strong>${esc(r.ref)}</strong><br><small>${esc(pt(r.created_at))}</small></td>
       <td>${esc(r.name)}${r.organization ? `<br><small>${esc(r.organization)}</small>` : ""}<br><small>${esc(ORG_TYPES[r.org_type as OrgType] ?? r.org_type)}</small></td>

@@ -219,3 +219,7 @@ Still open from the spec:
 ## Menu settings (roasts and kegs)
 
 Open `/admin/menu` (same sign in as `/admin`). Check the roasts each destination comes in (light, medium, dark) and which destinations are on cold brew keg, then Save. Within a minute the landing page, the survey, and booking checks use the new settings. Economy and First Class clients pick a roast for each destination; Private Charter clients pick their medium roast, dark roast, and keg destinations from these settings.
+
+## Changing an approved quote
+
+Approved quotes are locked. Open the quote (Review quote on `/admin`, or the link in the team email) and click **Reopen for changes**. Finance gets an email to hold invoicing, the quote becomes editable, and the inquiries page shows it as Reopened. Make your edits and click **Approve and send revised quote**: finance receives the new quote with "Revised:" in the subject and a banner saying it replaces the earlier one.

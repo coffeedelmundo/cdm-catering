@@ -44,6 +44,8 @@ const dollars = (c: number) => (c / 100).toFixed(2);
 function page(row: Record<string, any>, q: Quote, ref: string, t: string, approvers: string[]): string {
   const b = rowToBooking(row);
   const approved = row.quote_status === "approved";
+  const reopened = row.quote_status === "reopened";
+  const pt = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" }) + " PT";
   const info: [string, string][] = [
     ["Client", b.organization ? `${b.name}, ${b.organization}` : b.name],
     ["Email", b.email], ["Phone", b.phone || "Not provided"], ["Booking for", orgTypeLabel(b)],
@@ -73,15 +75,17 @@ input,textarea{width:100%;min-height:44px;padding:8px 10px;font:inherit;border:1
 .rm{border-color:var(--border)}.primary{background:var(--gold);border-color:var(--gold);text-transform:uppercase;letter-spacing:.06em}.dark{background:#000;color:#fff;text-transform:uppercase;letter-spacing:.06em}
 .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}label{display:block;font-weight:600;margin-bottom:4px}
 .total{display:flex;justify-content:space-between;font:700 24px "Barlow Condensed",sans-serif;text-transform:uppercase;margin-top:12px}.total span:last-child{font-family:JetBrains Mono,monospace;color:var(--jade)}
-.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}.msg{padding:12px 14px;border-radius:4px;margin-bottom:16px;font-weight:600}.ok{background:rgba(0,148,115,.1);color:var(--jade)}.err{background:rgba(192,57,43,.08);color:#8e2a1f}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}.msg{padding:12px 14px;border-radius:4px;margin-bottom:16px;font-weight:600}.ok{background:rgba(0,148,115,.1);color:var(--jade)}.warn{background:rgba(255,186,0,.15);color:#5c4300}fieldset.lock{border:0;padding:0;margin:0;min-width:0}fieldset.lock:disabled input,fieldset.lock:disabled textarea{background:#f5f5f7;color:#333}fieldset.lock:disabled #add,fieldset.lock:disabled .rm{display:none}.err{background:rgba(192,57,43,.08);color:#8e2a1f}
 .fine{font-size:13px;color:var(--muted)}@media(max-width:640px){dl{grid-template-columns:1fr}.row{grid-template-columns:1fr}.qty,.unit{width:70px}}
 </style></head><body>
 <header><p>QUOTE ${esc(ref)} · ${esc(PACKAGES[b.package].name.toUpperCase())}</p><h1>Review and approve quote</h1></header>
 <main>
-${approved ? `<div class="msg ok">Approved ${esc(new Date(row.quote_approved_at).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" }))} PT and sent to finance. You can still edit and approve again to send a revised quote.</div>` : ""}
+${approved ? `<div class="msg ok">Approved ${esc(pt(row.quote_approved_at))} and sent to finance. This quote is locked. To change anything, reopen it below and finance will be asked to hold invoicing.</div>` : ""}
+${reopened ? `<div class="msg warn">Reopened for changes ${esc(pt(row.quote_reopened_at))}. Finance was asked to hold invoicing. Make your edits, then approve again to send the revised quote.</div>` : ""}
 <div id="msg" role="alert"></div>
 <section class="card"><h2>Request</h2><dl>${info.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
 ${b.notes ? `<p><strong>Notes from client:</strong></p><p style="white-space:pre-wrap">${esc(b.notes)}</p>` : ""}</section>
+<fieldset class="lock" ${approved ? "disabled" : ""}>
 <section class="card"><h2>Line items</h2>
 <table><thead><tr><th>Item</th><th>Qty</th><th>Unit ($)</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody id="lines">${rows}</tbody></table>
 <p><button type="button" id="add">Add line</button></p>
@@ -94,11 +98,12 @@ ${b.notes ? `<p><strong>Notes from client:</strong></p><p style="white-space:pre
 <div class="total"><span>Total</span><span id="total"></span></div>
 <label for="notes" style="margin-top:12px">Notes for finance</label><textarea id="notes" rows="3">${esc(q.notes)}</textarea>
 </section>
+</fieldset>
 <div class="actions">
-<button type="button" class="dark" id="save">Save draft</button>
-<button type="button" class="primary" id="approve">Approve and send to finance</button>
+${approved ? `<button type="button" class="dark" id="reopen">Reopen for changes</button>` : `<button type="button" class="dark" id="save">Save draft</button>
+<button type="button" class="primary" id="approve">${reopened ? "Approve and send revised quote" : "Approve and send to finance"}</button>`}
 </div>
-<p class="fine" style="text-align:right">Approving emails the final quote to ${esc(approvers.join(" and "))}. The client is not emailed.</p>
+<p class="fine" style="text-align:right">${approved ? `Reopening emails ${esc(approvers.join(" and "))} to hold invoicing until the revised quote arrives.` : `Approving emails the ${reopened ? "revised" : "final"} quote to ${esc(approvers.join(" and "))}. The client is not emailed.`}</p>
 </main>
 <script>
 const REF=${JSON.stringify(ref)},T=${JSON.stringify(t)};
@@ -114,11 +119,12 @@ $("#lines").addEventListener("click",e=>{if(e.target.classList.contains("rm")){e
 $("#add").onclick=()=>{const tr=document.createElement("tr");tr.innerHTML=rowHTML();$("#lines").appendChild(tr);tr.querySelector(".label").focus();recalc()};
 async function send(action){const m=$("#msg");m.className="";m.textContent="";
 if(action==="approve"&&!confirm("Approve this quote and email it to finance?"))return;
+if(action==="reopen"&&!confirm("Reopen this quote for changes? Finance will be emailed to hold invoicing."))return;
 document.querySelectorAll(".actions button").forEach(b=>b.disabled=true);
 try{const r=await fetch(location.pathname,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ref:REF,t:T,action,quote:collect()})});const o=await r.json();
-m.className="msg "+(o.ok?"ok":"err");m.textContent=o.message||(o.ok?"Saved.":"Something went wrong.")}catch(e){m.className="msg err";m.textContent="Could not reach the server. Try again."}
+m.className="msg "+(o.ok?"ok":"err");m.textContent=o.message||(o.ok?"Saved.":"Something went wrong.");if(o.ok&&(action==="approve"||action==="reopen"))setTimeout(()=>location.reload(),1500)}catch(e){m.className="msg err";m.textContent="Could not reach the server. Try again."}
 document.querySelectorAll(".actions button").forEach(b=>b.disabled=false);m.scrollIntoView({behavior:"smooth"})}
-$("#save").onclick=()=>send("save");$("#approve").onclick=()=>send("approve");recalc();
+if($("#save"))$("#save").onclick=()=>send("save");if($("#approve"))$("#approve").onclick=()=>send("approve");if($("#reopen"))$("#reopen").onclick=()=>send("reopen");recalc();
 </script></body></html>`;
 }
 
@@ -139,6 +145,38 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!(await verifyRef(ref, String(body?.t ?? ""), env.QUOTE_SIGNING_SECRET))) return json({ ok: false, message: "Link not valid." }, 403);
   const row = await load(env, ref);
   if (!row) return json({ ok: false, message: "Booking not found." }, 404);
+
+  const from = env.FROM_EMAIL || "Fuel Your Mundo Catering <hello@fuelyourmundo.com>";
+  const sender = (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
+  const to = addressList(env.QUOTE_APPROVAL_TO);
+  const sendMail = async (mail: { subject: string; html: string; text: string }, replyTo: string) => {
+    const res = await fetch(env.RESEND_API_URL || "https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: `CDM Quotes <${sender}>`, to, reply_to: replyTo, ...mail }),
+    }).catch(() => null);
+    const out = res ? ((await res.json().catch(() => ({}))) as { id?: string; message?: string }) : {};
+    if (!res || !res.ok || !out.id) console.error("Quote email failed", res?.status, out.message ?? out);
+    return res && res.ok && out.id ? out.id : null;
+  };
+
+  // Reopen an approved quote so it can be changed; finance is told to hold invoicing.
+  if (body.action === "reopen") {
+    if (row.quote_status !== "approved") return json({ ok: false, message: "This quote is not approved, so there is nothing to reopen." }, 409);
+    const total = row.quote_total != null ? money(Math.round(Number(row.quote_total) * 100)) : "";
+    const who = row.organization || row.name;
+    const mailed = to.length ? await sendMail({
+      subject: `Hold invoicing: quote ${ref} reopened for changes`,
+      html: `<p>Quote <strong>${esc(ref)}</strong> for ${esc(who)}${total ? ` (${esc(total)})` : ""} was reopened for changes.</p><p>Please hold invoicing. A revised quote will follow.</p>`,
+      text: `Quote ${ref} for ${who}${total ? ` (${total})` : ""} was reopened for changes.\n\nPlease hold invoicing. A revised quote will follow.`,
+    }, sender) : null;
+    await env.DB.prepare("UPDATE bookings SET quote_status = 'reopened', quote_reopened_at = ? WHERE id = ?").bind(new Date().toISOString(), row.id).run();
+    return json({ ok: true, message: mailed
+      ? `Reopened. Finance (${to.join(" and ")}) was emailed to hold invoicing. You can edit the quote now.`
+      : "Reopened, but the email to finance failed. Let them know directly to hold invoicing. You can edit the quote now." });
+  }
+  if (row.quote_status === "approved") return json({ ok: false, message: "This quote is approved and locked. Reopen it before making changes." }, 409);
+
   const q = sanitizeQuote(body.quote);
   if (!q || !q.lines.length) return json({ ok: false, message: "Add at least one line item with a quantity." }, 400);
   const totals = quoteTotals(q);
@@ -148,25 +186,19 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   if (body.action !== "approve") return json({ ok: true, message: `Draft saved. Total ${money(totals.totalCents)}.` });
 
-  const to = addressList(env.QUOTE_APPROVAL_TO);
   if (!to.length) return json({ ok: false, message: "No finance address is configured (QUOTE_APPROVAL_TO)." }, 500);
   const approvedAt = new Date().toISOString();
   const b = rowToBooking(row);
   const mail = approvedQuote(ref, b, q, approvedAt);
-  const from = env.FROM_EMAIL || "Fuel Your Mundo Catering <hello@fuelyourmundo.com>";
-  const sender = (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
-
-  const res = await fetch(env.RESEND_API_URL || "https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: `CDM Quotes <${sender}>`, to, reply_to: b.email, ...mail }),
-  });
-  const sent = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
-  if (!res.ok || !sent.id) {
-    console.error("Approved quote email failed", res.status, sent.message ?? sent);
-    return json({ ok: false, message: "Quote saved, but the email to finance failed. Try again in a few minutes." }, 502);
+  const revised = row.quote_status === "reopened";
+  if (revised) {
+    mail.subject = `Revised: ${mail.subject}`;
+    mail.text = `REVISED QUOTE: this replaces the earlier approved quote for ${ref}.\n\n${mail.text}`;
+    mail.html = mail.html.replace(/<body([^>]*)>/, `<body$1><div style="background:#fff3cd;color:#5c4300;padding:12px 16px;font-family:Arial,sans-serif;font-weight:bold;">Revised quote: this replaces the earlier approved quote for ${esc(ref)}.</div>`);
   }
+  const sentId = await sendMail(mail, b.email);
+  if (!sentId) return json({ ok: false, message: "Quote saved, but the email to finance failed. Try again in a few minutes." }, 502);
   await env.DB.prepare("UPDATE bookings SET quote_status = 'approved', quote_approved_at = ?, resend_quote_id = ?, status = CASE WHEN status = 'new' THEN 'quoted' ELSE status END WHERE id = ?")
-    .bind(approvedAt, sent.id, row.id).run();
-  return json({ ok: true, message: `Approved. The quote for ${money(totals.totalCents)} was emailed to ${to.join(" and ")}.` });
+    .bind(approvedAt, sentId, row.id).run();
+  return json({ ok: true, message: `${revised ? "Revised quote approved" : "Approved"}. The quote for ${money(totals.totalCents)} was emailed to ${to.join(" and ")}.` });
 };
