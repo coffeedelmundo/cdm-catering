@@ -40,6 +40,22 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
   return out;
 }
 
+/**
+ * Show a menu detail only when the quote's line items actually sell it, so a quote the team
+ * edited by hand (for example, no bottles) does not list flavors the client is not getting.
+ */
+const SELLS: Record<string, RegExp> = {
+  "Destinations": /carafe|dispenser|hot|drip|charter|holiday|coffee(?! ?bottle)/,
+  "Cold brew flavors": /cold brew|bottle|favor|holiday/,
+  "Loaf flavors": /loaf|pastr|bread|holiday/,
+  "Cookie flavors": /cookie/,
+};
+export function sellsFor(key: string, q: Quote): boolean {
+  const re = SELLS[key];
+  if (!re) return true;
+  return q.lines.some((l) => re.test(l.label.toLowerCase()));
+}
+
 export interface QuotePdfInput {
   ref: string;
   booking: Booking;
@@ -109,7 +125,7 @@ export async function buildQuotePdf(input: QuotePdfInput): Promise<Uint8Array> {
 
   // Menu (flavors, destinations, charter menu); quantities live in the line items
   const skip = new Set<string>(["Package", ...Object.values(QTY_LABELS), ...Object.values(ADDON_LABELS)]);
-  const menu = menuRows(b).filter(([k]) => !skip.has(k));
+  const menu = menuRows(b).filter(([k, v]) => !skip.has(k) && v && sellsFor(k, q));
   if (menu.length) {
     page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.75, color: LINE, dashArray: [3, 3] });
     y -= 18;

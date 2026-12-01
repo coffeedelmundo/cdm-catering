@@ -103,6 +103,7 @@ ${b.notes ? `<p><strong>Notes from client:</strong></p><p style="white-space:pre
 <fieldset class="lock" ${approved ? "disabled" : ""}>
 <details class="card" id="editOrder"><summary><h2>Edit order details</h2><span class="fine">Change the client, event, flight, flavors, quantities, or client notes</span></summary>
 <form id="order" onsubmit="return false">${orderEditorHtml(b)}
+<div id="orderMsg" role="alert"></div>
 <div class="actions"><button type="button" class="dark" id="saveOrder">Save order details</button></div>
 <p class="fine" style="text-align:right">The PDF shows the last saved quote, so save your draft before downloading. Saving updates the request above and the estimate. Line items below do not change until you click "Update line items to match order".</p>
 </form></details>
@@ -153,7 +154,8 @@ function reloadWith(o){try{sessionStorage.setItem("quoteMsg",JSON.stringify(o))}
 try{const s=sessionStorage.getItem("quoteMsg");if(s){sessionStorage.removeItem("quoteMsg");flash(JSON.parse(s))}}catch(e){}
 $("#saveNotes").onclick=async()=>{const b=$("#saveNotes");b.disabled=true;const o=await post({action:"notes",teamNotes:$("#teamNotes").value});b.disabled=false;
 if(o.ok)$("#teamNotesSaved").textContent=o.message;else flash(o)};
-if($("#saveOrder"))$("#saveOrder").onclick=async()=>{const b=$("#saveOrder");b.disabled=true;const o=await post({action:"details",order:collectOrder()});b.disabled=false;if(o.ok)reloadWith(o);else flash(o)};
+if($("#saveOrder"))$("#saveOrder").onclick=async()=>{const b=$("#saveOrder");b.disabled=true;b.textContent="Saving...";const o=await post({action:"details",order:collectOrder()});b.disabled=false;b.textContent="Save order details";
+if(o.ok)return reloadWith(o);const m=$("#orderMsg");m.className="msg err";m.innerHTML="";[o.message||"Not saved."].concat(o.errors||[]).forEach(t=>{const d=document.createElement("div");d.textContent=t;m.appendChild(d)});m.scrollIntoView({behavior:"smooth",block:"center"})};
 if($("#rebuild"))$("#rebuild").onclick=async()=>{if(!confirm("Replace the line items with fresh pricing from the order? Unsaved line item edits will be lost."))return;const o=await post({action:"rebuild"});if(o.ok)reloadWith(o);else flash(o)};
 if($("#save"))$("#save").onclick=()=>send("save");if($("#approve"))$("#approve").onclick=()=>send("approve");if($("#reopen"))$("#reopen").onclick=()=>send("reopen");recalc();
 </script></body></html>`;
@@ -218,7 +220,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   // Edit every booking detail. Same checks as the survey, but any roast or keg is allowed and past dates are kept.
   if (body.action === "details") {
-    const v = validateBooking({ ...(body.order ?? {}), sourcePage: row.source_page ?? "" }, new Date(0), ADMIN_AVAILABILITY);
+    const v = validateBooking({ ...(body.order ?? {}), sourcePage: row.source_page ?? "" }, new Date(0), ADMIN_AVAILABILITY, { relaxed: true });
     if (!v.ok) return json({ ok: false, message: "Not saved.", errors: v.errors }, 400);
     const d = v.data;
     const est = estimate({ package: d.package, guests: d.guests, orgType: d.orgType, qty: d.qty, addons: d.addons, menuBoard: d.menuBoard });

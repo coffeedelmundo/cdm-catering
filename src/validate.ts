@@ -57,8 +57,15 @@ export function todayPacific(now = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 }
 
-export function validateBooking(body: any, now = new Date(), av: Availability = DEFAULT_AVAILABILITY): { ok: true; data: Booking } | { ok: false; errors: string[] } {
+export interface ValidateOptions {
+  /** Team edits: only the essentials are required (name, email, date, guests, address, package). */
+  relaxed?: boolean;
+}
+
+export function validateBooking(body: any, now = new Date(), av: Availability = DEFAULT_AVAILABILITY, opts: ValidateOptions = {}): { ok: true; data: Booking } | { ok: false; errors: string[] } {
   const errors: string[] = [];
+  /** Completeness checks the survey enforces but the team may skip. */
+  const soft = (msg: string) => { if (!opts.relaxed) errors.push(msg); };
   if (!body || typeof body !== "object") return { ok: false, errors: ["Request body must be JSON."] };
 
   const name = str(body.name, 120);
@@ -82,7 +89,7 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
   if (arrivalTime && !/^\d{2}:\d{2}$/.test(arrivalTime)) errors.push("Arrival time is not valid.");
   if (!Number.isFinite(guests) || guests < 1 || guests > 10000) errors.push("Number of guests must be at least 1.");
   if (!address) errors.push("Delivery or event address is required.");
-  if (!ZIP_RE.test(zip)) errors.push("A 5 digit ZIP code is required.");
+  if (!ZIP_RE.test(zip) && (!opts.relaxed || zip)) errors.push(zip ? "ZIP code must be 5 digits." : "A 5 digit ZIP code is required.");
 
   const def = PACKAGES[pkg];
   if (!def || (def.holiday && !HOLIDAY_ENABLED)) {
@@ -95,26 +102,26 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
   if (def.origins) {
     const [min, max] = def.origins;
     if (origins.length < min || origins.length > max) {
-      errors.push(min === max ? `Choose exactly ${min} destinations.` : `Choose ${min} to ${max} destinations.`);
+      soft(min === max ? `Choose exactly ${min} destinations.` : `Choose ${min} to ${max} destinations.`);
     }
     const asked = body.originRoasts && typeof body.originRoasts === "object" ? body.originRoasts : {};
     for (const id of origins) {
       const r = asked[id];
       if (av[id]?.roasts.includes(r)) originRoasts[id] = r;
-      else errors.push(`Choose a roast for ${ORIGINS.find((o) => o.id === id)?.name ?? id}.`);
+      else soft(`Choose a roast for ${ORIGINS.find((o) => o.id === id)?.name ?? id}.`);
     }
   }
   const coldBrewFlavors = def.coldBrew ? pickList(body.coldBrewFlavors, COLD_BREW_FLAVORS) : [];
-  if (def.coldBrew && coldBrewFlavors.length === 0) errors.push("Choose at least one cold brew flavor.");
+  if (def.coldBrew && coldBrewFlavors.length === 0) soft("Choose at least one cold brew flavor.");
   const loafFlavors = def.loafFlavors ? pickList(body.loafFlavors, LOAF_FLAVORS) : [];
 
   const { qty, addons, menuBoard } = normalize({
     package: pkg, guests, orgType, qty: body.qty ?? {}, addons: body.addons ?? {}, menuBoard: body.menuBoard,
   });
   // First Class can skip loaf entirely (all cookies); then no loaf flavor is needed.
-  if (def.loafFlavors && loafFlavors.length === 0 && (pkg !== "first" || qty.loaf > 0)) errors.push("Choose at least one loaf flavor.");
+  if (def.loafFlavors && loafFlavors.length === 0 && (pkg !== "first" || qty.loaf > 0)) soft("Choose at least one loaf flavor.");
   const cookieFlavors = addons.cookies > 0 ? pickList(body.cookieFlavors, COOKIE_FLAVORS) : [];
-  if (addons.cookies > 0 && cookieFlavors.length === 0) errors.push("Choose at least one cookie flavor.");
+  if (addons.cookies > 0 && cookieFlavors.length === 0) soft("Choose at least one cookie flavor.");
   let charterMenu: CharterMenu | null = null;
   if (def.setMenu) {
     const cm = body.charterMenu ?? {};
@@ -125,25 +132,25 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
     const coldOrigins = pickList(cm.coldOrigins, kegOrigins(av));
     const coffees = pickList(cm.coffees, coffeeIds);
     const teas = pickList(cm.teas, teaIds);
-    if (!medium) errors.push("Choose a destination for your medium roast.");
-    if (!dark) errors.push("Choose a destination for your dark roast.");
-    if (coldOrigins.length < kegPicksRequired(av)) errors.push(`Choose ${kegPicksRequired(av)} different destinations for your cold brew keg.`);
-    if (coffees.length < CHARTER_INCLUDED.coffees) errors.push(`Choose ${CHARTER_INCLUDED.coffees} drink flavors.`);
-    if (teas.length < CHARTER_INCLUDED.teas) errors.push("Choose a tea.");
+    if (!medium) soft("Choose a destination for your medium roast.");
+    if (!dark) soft("Choose a destination for your dark roast.");
+    if (coldOrigins.length < kegPicksRequired(av)) soft(`Choose ${kegPicksRequired(av)} different destinations for your cold brew keg.`);
+    if (coffees.length < CHARTER_INCLUDED.coffees) soft(`Choose ${CHARTER_INCLUDED.coffees} drink flavors.`);
+    if (teas.length < CHARTER_INCLUDED.teas) soft("Choose a tea.");
     charterMenu = { medium, dark, coldOrigins, coffees, teas };
   }
   const cap = (n: number) => n > 5000;
   if (Object.values(qty).some(cap) || Object.values(addons).some(cap)) errors.push("A quantity is too large. Please call us for orders this size.");
-  if (pkg === "economy" && qty.c96 + qty.c25 < 1) errors.push("Add at least one carafe.");
-  if (pkg === "business" && qty.bottles < 1) errors.push("Add at least one bottle.");
-  if (pkg === "first" && qty.c96 + qty.c25 + qty.bottles < 1) errors.push("Add at least one carafe or bottle.");
-  if (pkg === "h1" && qty.packs < 1) errors.push("Add at least one holiday package.");
+  if (pkg === "economy" && qty.c96 + qty.c25 < 1) soft("Add at least one carafe.");
+  if (pkg === "business" && qty.bottles < 1) soft("Add at least one bottle.");
+  if (pkg === "first" && qty.c96 + qty.c25 + qty.bottles < 1) soft("Add at least one carafe or bottle.");
+  if (pkg === "h1" && qty.packs < 1) soft("Add at least one holiday package.");
 
   if (errors.length) return { ok: false, errors };
   return {
     ok: true,
     data: {
-      name, email, orgType, eventDate, arrivalTime, guests, address, zip, serviceArea: serviceArea(zip), occasion,
+      name, email, orgType, eventDate, arrivalTime, guests, address, zip, serviceArea: (zip ? serviceArea(zip) : "") as ServiceArea, occasion,
       budget: budgetById(body.budget) ? String(body.budget) : "",
       organization: str(body.organization, 160),
       phone: str(body.phone, 40),

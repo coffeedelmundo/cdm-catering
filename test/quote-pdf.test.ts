@@ -21,3 +21,31 @@ test("quote PDF builds, spans pages for long quotes, keeps notes off", async () 
       deliveryCents: null, discountCents: 500, discountLabel: "Community discount (10%)", notes: "" } });
   assert.ok((await PDFDocument.load(long)).getPageCount() > 1, "long quotes continue on a new page");
 });
+
+test("PDF menu follows the quote's line items", async () => {
+  const { sellsFor } = await import("../src/quote-pdf");
+  const handEdited = { lines: [
+    { label: "Vegan Pastries (seasonal selection)", qty: 24, unitCents: 400 },
+    { label: "Vegan Cookies (variety)", qty: 24, unitCents: 400 },
+    { label: "2.5 Gallon Hot Carafe - Medium Roast (40 servings)", qty: 1, unitCents: 8000 },
+  ], deliveryCents: 0, discountCents: 0, discountLabel: "", notes: "" };
+  assert.equal(sellsFor("Cold brew flavors", handEdited), false, "no bottles, no cold brew flavors");
+  assert.equal(sellsFor("Loaf flavors", handEdited), true);
+  assert.equal(sellsFor("Cookie flavors", handEdited), true);
+  assert.equal(sellsFor("Destinations", handEdited), true);
+  const bottles = { ...handEdited, lines: [{ label: "Cold brew bottle", qty: 30, unitCents: 650 }] };
+  assert.equal(sellsFor("Cold brew flavors", bottles), true);
+  assert.equal(sellsFor("Destinations", bottles), false, "bottles only, no hot coffee destinations");
+  assert.equal(sellsFor("Hot, medium roast", bottles), true, "other rows are always shown");
+});
+
+test("team edits only require the essentials", () => {
+  const old = { name: "Leo", email: "new@example.org", eventDate: "2026-12-03", guests: 60, address: "LA Coliseum",
+    package: "first", origins: ["el-salvador", "mexico"], coldBrewFlavors: [], loafFlavors: [], qty: { c96: 2, bottles: 0, loaf: 48 } };
+  assert.equal(validateBooking(old, now).ok, false, "the survey still enforces ZIP, roasts, flavors");
+  const team = validateBooking(old, new Date(0), undefined, { relaxed: true });
+  assert.equal(team.ok, true, team.ok ? "" : (team as any).errors.join(" | "));
+  if (team.ok) { assert.equal(team.data.email, "new@example.org"); assert.equal(team.data.serviceArea, ""); }
+  assert.equal(validateBooking({ ...old, email: "bad" }, new Date(0), undefined, { relaxed: true }).ok, false, "email still checked");
+  assert.equal(validateBooking({ ...old, zip: "123" }, new Date(0), undefined, { relaxed: true }).ok, false, "a ZIP that is entered must be 5 digits");
+});
