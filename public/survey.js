@@ -4,7 +4,7 @@
 import {
   PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, HOT_ROASTS, charterDrinkName, charterExtras,
   ROASTS, DEFAULT_AVAILABILITY, normalizeAvailability, originsWithRoast, hotOrigins, kegOrigins, kegPicksRequired, roastLabel,
-  ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
+  ORG_TYPES, discountEligible, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
   startingAddons, emptyAddons, includedOatMilk, splitTreats, treatMixFor, TREAT_MIX_LABEL,
@@ -603,7 +603,7 @@ function onInput(e) {
   }
   if (t.id === "menu-board") { state.menuBoard = t.checked; renderLiveEstimate(); return; }
   syncFromInputs();
-  if (t.name === "orgType") $("#discount-line").hidden = state.orgType === "business";
+  if (t.name === "orgType") $("#discount-line").hidden = !discountEligible(state.orgType);
   if (t.name === "eventDate" || t.name === "arrivalTime") {
     $("#rush-warning").hidden = !(state.eventDate && hoursUntil(state.eventDate, state.arrivalTime) < 48);
   }

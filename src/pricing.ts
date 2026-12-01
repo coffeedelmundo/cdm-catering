@@ -3,7 +3,7 @@
 // All math is done in whole cents to avoid floating point drift.
 
 import {
-  PACKAGES, ADDON_LABELS, QTY_LABELS,
+  PACKAGES, ADDON_LABELS, QTY_LABELS, discountEligible,
   type PackageId, type OrgType, type QtyKey, type AddonKey,
 } from "./catalog";
 
@@ -124,7 +124,7 @@ export function estimate(input: EstimateInput): Estimate {
   if (isCharter && guests >= PRICES.charterCustomQuoteAt) {
     return {
       customQuote: true, lines: [], subtotalCents: 0, discountCents: 0,
-      discountApplies: input.orgType !== "business",
+      discountApplies: discountEligible(input.orgType),
       delivery: { kind: "Included", cents: 0, label: "Included" },
       totalCents: 0, totalLabel: "Custom quote", deliveryStored: "Included",
     };
@@ -169,7 +169,7 @@ export function estimate(input: EstimateInput): Estimate {
   if (menuBoard) add("Custom branded menu board", 1, PRICES.menuBoard);
 
   const subtotalCents = lines.reduce((s, l) => s + l.cents, 0);
-  const discountApplies = input.orgType !== "business";
+  const discountApplies = discountEligible(input.orgType);
   const discountCents = discountApplies ? Math.round(subtotalCents * PRICES.communityDiscountRate) : 0;
 
   switch (input.package) {

@@ -68,7 +68,7 @@ A six-step form with a progress bar. Black header reads "BOARDING PASS / Request
 - Company or organization
 - Email (required, valid format)
 - Phone
-- Booking for: Business, Nonprofit, School, Service workers (default Business). Any choice other than Business applies the 10% community discount and shows a confirmation line.
+- Booking for: Business, Private event or home, Wedding, Nonprofit, School or university, Government agency, Service workers, Other (default Business). Nonprofit, School or university, and Service workers apply the 10% community discount (`DISCOUNT_ORG_TYPES`) and show a confirmation line.
 
 ### Step 2: Itinerary
 - Event date (required). If less than 48 hours away, show a red warning to call (323) 366-4005.
@@ -143,7 +143,7 @@ Put these in `src/pricing.ts` and use the same module in the browser and the fun
 
 Add-ons: extra attendant $30/hour, cold brew favors at bottle tiers ($6.50 for 1 to 50, $6.25 for 51 to 200, $6.00 for 201+, by favor count), loaf slices $4.00 each, cookies $4.00 each, oat, almond, or coconut milk $4.50 per 32 oz carton, menu board $75.
 
-Community discount: 10% of the subtotal (before delivery) when the booking is for a nonprofit, school, or service workers. Round to the cent.
+Community discount: 10% of the subtotal (before delivery) when the booking is for a nonprofit, school or university, or service workers. Round to the cent.
 
 Check values: Charter 75 guests = $775, 100 = $950, 150 = $1,300.
 

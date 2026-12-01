@@ -8,7 +8,7 @@ export const HOTLINE = "(323) 366-4005";
 export const HOTLINE_TEL = "+13233664005";
 
 export type PackageId = "economy" | "business" | "first" | "charter" | "h1" | "h2" | "h3";
-export type OrgType = "business" | "nonprofit" | "school" | "service";
+export type OrgType = "business" | "private" | "wedding" | "nonprofit" | "school" | "government" | "service" | "other";
 export type QtyKey = "c96" | "c25" | "bottles" | "loaf" | "packs";
 export type AddonKey = "hours" | "favors" | "loaf" | "cookies" | "oat" | "almond" | "coconut";
 
@@ -219,10 +219,17 @@ export function charterDrinkName(id: string): string {
 
 export const ORG_TYPES: Record<OrgType, string> = {
   business: "Business",
+  private: "Private event or home",
+  wedding: "Wedding",
   nonprofit: "Nonprofit",
-  school: "School",
+  school: "School or university",
+  government: "Government agency",
   service: "Service workers",
+  other: "Other",
 };
+/** Groups that get the 10% community discount. */
+export const DISCOUNT_ORG_TYPES: OrgType[] = ["nonprofit", "school", "service"];
+export const discountEligible = (t: string): boolean => (DISCOUNT_ORG_TYPES as string[]).includes(t);
 
 export const OCCASIONS = [
   "Team meeting", "Celebration", "Holiday party", "Community event", "Brand activation", "Other",

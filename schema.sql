@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   source_page TEXT,
   name TEXT NOT NULL,
   organization TEXT,
-  org_type TEXT NOT NULL,                -- business, nonprofit, school, service
+  org_type TEXT NOT NULL,                -- business, private, wedding, nonprofit, school, government, service, other
   email TEXT NOT NULL,
   phone TEXT,
   event_date TEXT NOT NULL,

@@ -159,3 +159,9 @@ test("free oat milk with carafes", () => {
   const biz = estimate({ package: "business", guests: 20, orgType: "business", qty: { bottles: 20 }, addons: {}, menuBoard: false });
   assert.equal(biz.lines.some((l) => l.included), false);
 });
+
+test("community discount only for nonprofit, school, service", () => {
+  const run = (orgType: any) => estimate({ package: "economy", guests: 12, orgType, qty: { c96: 2 }, addons: {}, menuBoard: false }).discountApplies;
+  for (const t of ["nonprofit", "school", "service"]) assert.equal(run(t), true, t);
+  for (const t of ["business", "private", "wedding", "government", "other"]) assert.equal(run(t), false, t);
+});
