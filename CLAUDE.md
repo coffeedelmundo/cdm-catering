@@ -48,8 +48,8 @@ cdm-catering/
 ## Landing page sections (in order)
 
 1. **Nav (black):** CDM mark + "COFFEE DEL MUNDO" wordmark. Links: Destinations, Flights, Holiday, FAQ (`/faq`), and a gold "Book your flight" button. All link to anchors on the page.
-2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "An award winning 100% plant-based coffee experience birthed in South Central, Los Angeles."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Stat strip below a dashed line: Est. 2018, 5 single-origin destinations, 100% plant-based, roasted in South Central LA.
-3. **Intro:** the three handover paragraphs, max width 640px, bold phrases in jade.
+2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "An award winning 100% plant-based coffee experience birthed in South Central, Los Angeles."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Below a dashed line, the three handover intro paragraphs in small text (three columns on desktop, stacked on phones), bold phrases in Green Haze.
+3. **Intro:** now lives in the hero (see above); there is no separate intro section.
 3b. **Coffee 101:** "FLIGHT SCHOOL" divider, two teaser cards (What is cold brew? Why 100% dairy free?) linking to `/faq` anchors, plus a "Read the full FAQ" button.
 4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador/Bourbon, Mexico/Catuai, Colombia/Tabi, Cameroon/Longberry) with tasting notes.
 5. **Catering packages (`#flights`):** ticket-tear divider, then Economy, Business Class, and First Class in a row of three (First Class is the featured "Most popular" card: gold border, gold tag, gold button), with Private Charter on its own full width row below. Each has tag, name, subtitle, description, recommendation callout, what's included, pricing, fine print, and a "Book" button to `#book`. Private Charter is the premium card: black background with gold tag and gold button.
