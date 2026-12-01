@@ -110,7 +110,7 @@ export function estimateRows(est: Estimate, orgLabel: string): [string, string][
   if (est.customQuote) return [["Pricing", "Custom quote for 200+ passengers"]];
   const rows: [string, string][] = est.lines.map((l) => [
     l.qty > 1 ? `${l.label} × ${l.qty}` : l.label,
-    money(l.cents),
+    l.included ? "Included" : money(l.cents),
   ]);
   rows.push(["Subtotal", money(est.subtotalCents)]);
   if (est.discountApplies) rows.push([`Community discount (10%, ${orgLabel})`, "−" + money(est.discountCents)]);

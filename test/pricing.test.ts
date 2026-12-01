@@ -148,3 +148,14 @@ test("plant milk cartons are $4.50 each, not on charters", () => {
   const c = estimate({ package: "charter", guests: 75, orgType: "business", qty: {}, addons: { oat: 3 }, menuBoard: false });
   assert.equal(c.subtotalCents, 77500, "charter ignores milk cartons");
 });
+
+test("free oat milk with carafes", () => {
+  const e = estimate({ package: "economy", guests: 60, orgType: "business", qty: { c96: 5, c25: 1 }, addons: { oat: 1 }, menuBoard: false });
+  const free = e.lines.find((l) => l.included);
+  assert.equal(free?.qty, 3, "floor(5/2) + 1");
+  assert.equal(e.subtotalCents, 5 * 2700 + 8000 + 450, "free cartons cost nothing; paid ones still add");
+  const one = estimate({ package: "first", guests: 6, orgType: "business", qty: { c96: 1, bottles: 3 }, addons: {}, menuBoard: false });
+  assert.equal(one.lines.some((l) => l.included), false, "one carafe earns none");
+  const biz = estimate({ package: "business", guests: 20, orgType: "business", qty: { bottles: 20 }, addons: {}, menuBoard: false });
+  assert.equal(biz.lines.some((l) => l.included), false);
+});

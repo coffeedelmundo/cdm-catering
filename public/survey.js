@@ -7,7 +7,7 @@ import {
   ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
-  startingAddons, emptyAddons, splitTreats, treatMixFor, TREAT_MIX_LABEL,
+  startingAddons, emptyAddons, includedOatMilk, splitTreats, treatMixFor, TREAT_MIX_LABEL,
 } from "./pricing.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -324,7 +324,8 @@ function renderUpgrades() {
   const p = PACKAGES[state.package];
   let html = treatSuggestion();
   if (p.addons.length) {
-    html += `<fieldset class="field"><legend>Add-ons</legend>${p.addons.map((k) => stepper("addons", k, ADDON_LABELS[k], ADDON_HINTS[k], state.addons[k])).join("")}</fieldset>`;
+    const freeOat = includedOatMilk(state.qty);
+    html += `<fieldset class="field"><legend>Add-ons</legend>${freeOat ? `<p class="ok-line">${freeOat} oat milk ${freeOat === 1 ? "carton is" : "cartons are"} included free with your carafes. Add more below if you need them.</p>` : ""}${p.addons.map((k) => stepper("addons", k, ADDON_LABELS[k], ADDON_HINTS[k], state.addons[k])).join("")}</fieldset>`;
   }
   if (p.addons.includes("cookies")) {
     html += `<fieldset class="field"><legend>Cookie flavors <span class="req">if adding cookies</span></legend>${checkboxGroup("cookieFlavors", COOKIE_FLAVORS, state.cookieFlavors)}<p class="fine">Mundo Cookies contain pecans.</p></fieldset>`;
@@ -340,7 +341,7 @@ function estimateHTML(est) {
     return `<div class="est-line"><span>200 or more passengers</span><span>Custom quote</span></div>
       <div class="est-total"><span>Estimated total</span><span>Custom quote</span></div>`;
   }
-  const lines = est.lines.map((l) => `<div class="est-line"><span>${esc(l.label)}${l.qty > 1 ? ` × ${l.qty}` : ""}</span><span>${money(l.cents)}</span></div>`).join("");
+  const lines = est.lines.map((l) => `<div class="est-line"><span>${esc(l.label)}${l.qty > 1 ? ` × ${l.qty}` : ""}</span><span>${l.included ? "Included" : money(l.cents)}</span></div>`).join("");
   const disc = est.discountApplies ? `<div class="est-line"><span>Community discount (10%)</span><span>−${money(est.discountCents)}</span></div>` : "";
   return `${lines}
     <div class="est-line"><span>Subtotal</span><span>${money(est.subtotalCents)}</span></div>

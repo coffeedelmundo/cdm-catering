@@ -116,6 +116,7 @@ Show only what the package needs:
 - Holiday Private Charter: extra attendant hours, cold brew favors, cookies
 - Cookies ($4.00 each) on every package
 - Plant milk 32 oz cartons: oat, almond, coconut ($4.50 each) on every package except the two charters
+- Free oat milk: Economy and First Class include one 32 oz oat milk carton per two 96 oz carafes plus one per 2.5 gallon dispenser (`includedOatMilk`), shown as an "Included" $0 line
 - Treats by arrival time: before 11 AM pastries only; 11 AM to 3 PM half pastries, half cookies; after 3 PM cookies only. First Class is filled in automatically; other flights show a suggestion with an "Add these" button
 - Custom branded menu board ($75) toggle for every package except the two charters (theirs is included)
 - Notes for your flight crew (free text)

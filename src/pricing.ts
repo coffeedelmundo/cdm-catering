@@ -40,6 +40,10 @@ export function bottleRate(bottles: number): number {
 
 export type Quantities = Record<QtyKey, number>;
 export type Addons = Record<AddonKey, number>;
+/** Free 32 oz oat milk cartons: one for every two 96 oz carafes, one for every 2.5 gallon dispenser. */
+export function includedOatMilk(qty: Partial<Quantities>): number {
+  return Math.floor((qty.c96 ?? 0) / 2) + (qty.c25 ?? 0);
+}
 export const emptyAddons = (): Addons => ({ hours: 0, favors: 0, loaf: 0, cookies: 0, oat: 0, almond: 0, coconut: 0 });
 
 export interface EstimateInput {
@@ -56,6 +60,8 @@ export interface Line {
   qty: number;
   unitCents: number;
   cents: number;
+  /** True for items that come free with the order (shown as "Included"). */
+  included?: boolean;
 }
 
 export type DeliveryKind = "amount" | "Free" | "Included" | "Quoted";
@@ -107,6 +113,10 @@ export function estimate(input: EstimateInput): Estimate {
   const add = (label: string, n: number, unitCents: number) => {
     if (n > 0) lines.push({ label, qty: n, unitCents, cents: n * unitCents });
   };
+  const addIncludedOat = () => {
+    const n = includedOatMilk(qty);
+    if (n > 0) lines.push({ label: "Oat milk (32 oz carton), included with carafes", qty: n, unitCents: 0, cents: 0, included: true });
+  };
 
   let delivery: Estimate["delivery"];
   const isCharter = input.package === "charter" || input.package === "h3";
@@ -124,6 +134,7 @@ export function estimate(input: EstimateInput): Estimate {
     case "economy":
       add(QTY_LABELS.c96, qty.c96, PRICES.c96);
       add(QTY_LABELS.c25, qty.c25, PRICES.c25);
+      addIncludedOat();
       break;
     case "business":
       add(QTY_LABELS.bottles, qty.bottles, bottleRate(qty.bottles));
@@ -131,6 +142,7 @@ export function estimate(input: EstimateInput): Estimate {
     case "first":
       add(QTY_LABELS.c96, qty.c96, PRICES.c96);
       add(QTY_LABELS.c25, qty.c25, PRICES.c25);
+      addIncludedOat();
       add(QTY_LABELS.bottles, qty.bottles, bottleRate(qty.bottles));
       add(QTY_LABELS.loaf, qty.loaf, PRICES.loaf);
       break;
