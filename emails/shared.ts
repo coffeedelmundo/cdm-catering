@@ -62,7 +62,7 @@ export function packageName(b: Booking): string {
 export function destinationsText(b: Booking): string {
   if (b.charterMenu) {
     const o = (id: string) => ORIGINS.find((x) => x.id === id)?.name ?? id;
-    return `Hot: ${o(b.charterMenu.medium)} (medium), ${o(b.charterMenu.dark)} (dark). Cold brew: ${b.charterMenu.coldOrigins.map(o).join(", ")}`;
+    return `Hot: ${o(b.charterMenu.medium)} (medium), ${o(b.charterMenu.dark)} (dark). Cold brew keg: ${b.charterMenu.coldOrigins.map(o).join(", ")}`;
   }
   if (!b.origins.length) return "Not applicable";
   return b.origins.map((id) => {
@@ -88,7 +88,7 @@ export function menuRows(b: Booking): [string, string][] {
     const cm = b.charterMenu;
     rows.push(["Hot, medium roast", originLabel(cm.medium)]);
     rows.push(["Hot, dark roast", originLabel(cm.dark)]);
-    rows.push(["Cold brew origins", cm.coldOrigins.map(originLabel).join(", ")]);
+    rows.push(["Cold brew keg", cm.coldOrigins.map(originLabel).join(", ")]);
     rows.push(["Drink flavors", cm.coffees.map(charterDrinkName).join(", ")]);
     rows.push(["Tea", cm.teas.map(charterDrinkName).join(", ")]);
     const extra = charterExtras(cm);

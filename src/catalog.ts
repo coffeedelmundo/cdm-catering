@@ -89,9 +89,9 @@ export function activePackages(): PackageId[] {
 
 export const ORIGINS = [
   { id: "ethiopia", name: "Ethiopia", detail: "Guji", notes: "Berries and tea" },
-  { id: "el-salvador", name: "El Salvador", detail: "Bean type TBD", notes: "Milk chocolate, caramel, red apple" },
+  { id: "el-salvador", name: "El Salvador", detail: "Bean type TBD", notes: "Blackberry, grape, caramel" },
   { id: "mexico", name: "Mexico", detail: "Bean type TBD", notes: "Caramel and plum" },
-  { id: "colombia", name: "Colombia", detail: "Bean type TBD", notes: "Panela, cherry, smooth body" },
+  { id: "colombia", name: "Colombia", detail: "Bean type TBD", notes: "Floral, citrus, honey" },
   { id: "cameroon", name: "Cameroon", detail: "Longberry", notes: "Dark chocolate, spice, earthy finish" },
 ] as const;
 
@@ -133,6 +133,9 @@ export const CHARTER_DRINKS: CharterDrink[] = [
 ];
 /** What every charter includes. More than this is allowed and billed as extra options. */
 export const CHARTER_INCLUDED = { coldOrigins: 2, coffees: 3, teas: 1 } as const;
+/** Origins we roast medium and dark and keep on cold brew keg for charters. */
+export const CHARTER_ORIGIN_IDS = ["el-salvador", "mexico"];
+export const CHARTER_ORIGINS = ORIGINS.filter((o) => CHARTER_ORIGIN_IDS.includes(o.id));
 export const HOT_ROASTS = [
   { id: "medium", label: "Medium roast" },
   { id: "dark", label: "Dark roast" },

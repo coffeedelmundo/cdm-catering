@@ -101,7 +101,7 @@ test("validation rejects bad input and ignores browser totals", () => {
   const good = {
     name: "Ana Diaz", email: "ana@example.org", orgType: "nonprofit", eventDate: "2026-12-10",
     guests: 80, address: "123 Main St", package: "charter",
-    charterMenu: { medium: "ethiopia", dark: "mexico", coldOrigins: ["ethiopia", "mexico"], coffees: ["cafe-da", "cacao", "fifty-fifty"], teas: ["japan-matcha"] },
+    charterMenu: { medium: "el-salvador", dark: "mexico", coldOrigins: ["el-salvador", "mexico"], coffees: ["cafe-da", "cacao", "fifty-fifty"], teas: ["japan-matcha"] },
     total: 1, subtotal: 1,
   };
   const ok = validateBooking(good, now);
@@ -109,8 +109,9 @@ test("validation rejects bad input and ignores browser totals", () => {
   assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da", "cacao"] } }, now).ok, false, "needs 3 flavors");
   assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, teas: [] } }, now).ok, false, "needs a tea");
   assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da", "cacao", "japan-matcha"] } }, now).ok, false, "tea is not a coffee flavor");
-  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coldOrigins: ["ethiopia", "ethiopia"] } }, now).ok, false, "cold brew origins must differ");
-  const extra = validateBooking({ ...good, charterMenu: { ...good.charterMenu, coldOrigins: ["ethiopia", "mexico", "colombia"], teas: ["japan-matcha", "thailand-tea"] } }, now);
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, coldOrigins: ["mexico", "mexico"] } }, now).ok, false, "cold brew origins must differ");
+  assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, medium: "ethiopia" } }, now).ok, false, "hot roasts are El Salvador or Mexico only");
+  const extra = validateBooking({ ...good, charterMenu: { ...good.charterMenu, coffees: ["cafe-da", "cacao", "fifty-fifty", "cacao-blanco"], teas: ["japan-matcha", "thailand-tea"] } }, now);
   assert.equal(extra.ok, true, "extra picks are allowed");
   if (extra.ok) assert.equal(charterExtras(extra.data.charterMenu), 2);
   assert.equal(validateBooking({ ...good, charterMenu: { ...good.charterMenu, dark: "" } }, now).ok, false, "needs dark roast");

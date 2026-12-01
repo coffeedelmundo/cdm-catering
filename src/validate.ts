@@ -1,7 +1,7 @@
 // Server side validation for a booking request. Returns clean, typed data or a list of errors.
 
 import {
-  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, type CharterMenu, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
+  PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, CHARTER_ORIGIN_IDS, type CharterMenu, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
   type PackageId, type OrgType,
 } from "./catalog";
 import { normalize, type Quantities, type Addons } from "./pricing";
@@ -103,16 +103,16 @@ export function validateBooking(body: any, now = new Date()): { ok: true; data: 
   let charterMenu: CharterMenu | null = null;
   if (def.setMenu) {
     const cm = body.charterMenu ?? {};
-    const medium = originIds.includes(cm.medium) ? String(cm.medium) : "";
-    const dark = originIds.includes(cm.dark) ? String(cm.dark) : "";
+    const medium = CHARTER_ORIGIN_IDS.includes(cm.medium) ? String(cm.medium) : "";
+    const dark = CHARTER_ORIGIN_IDS.includes(cm.dark) ? String(cm.dark) : "";
     const coffeeIds = CHARTER_DRINKS.filter((d) => d.kind === "coffee").map((d) => d.id);
     const teaIds = CHARTER_DRINKS.filter((d) => d.kind === "tea").map((d) => d.id);
-    const coldOrigins = pickList(cm.coldOrigins, originIds);
+    const coldOrigins = pickList(cm.coldOrigins, CHARTER_ORIGIN_IDS);
     const coffees = pickList(cm.coffees, coffeeIds);
     const teas = pickList(cm.teas, teaIds);
     if (!medium) errors.push("Choose a destination for your medium roast.");
     if (!dark) errors.push("Choose a destination for your dark roast.");
-    if (coldOrigins.length < CHARTER_INCLUDED.coldOrigins) errors.push(`Choose ${CHARTER_INCLUDED.coldOrigins} different destinations for cold brew.`);
+    if (coldOrigins.length < CHARTER_INCLUDED.coldOrigins) errors.push(`Choose ${CHARTER_INCLUDED.coldOrigins} different destinations for your cold brew keg.`);
     if (coffees.length < CHARTER_INCLUDED.coffees) errors.push(`Choose ${CHARTER_INCLUDED.coffees} drink flavors.`);
     if (teas.length < CHARTER_INCLUDED.teas) errors.push("Choose a tea.");
     charterMenu = { medium, dark, coldOrigins, coffees, teas };

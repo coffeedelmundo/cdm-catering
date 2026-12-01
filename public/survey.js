@@ -2,7 +2,7 @@
 // Pricing comes from src/pricing.ts (bundled to pricing.js by `npm run build`),
 // the same module the server uses to reprice every request.
 import {
-  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, HOT_ROASTS, charterDrinkName, charterExtras,
+  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, CHARTER_ORIGINS, HOT_ROASTS, charterDrinkName, charterExtras,
   ORG_TYPES, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
@@ -220,8 +220,8 @@ function drinkCards(kind, name, selected) {
 }
 
 // Single origin tiles with the tasting notes front and center.
-function originTiles(name, type, selected) {
-  return `<div class="origin-grid">${ORIGINS.map((o) => {
+function originTiles(name, type, selected, list = ORIGINS) {
+  return `<div class="origin-grid">${list.map((o) => {
     const on = type === "radio" ? selected === o.id : selected.includes(o.id);
     return `<label class="origin-tile"><input type="${type}" name="${name}" value="${o.id}" ${on ? "checked" : ""}>
       <span class="origin-tile-name">${esc(o.name)}</span>
@@ -239,8 +239,8 @@ function charterMenuFields() {
   const cm = state.charterMenu;
   const inc = CHARTER_INCLUDED;
   return `<p class="charter-intro">Every charter is a tasting flight of single origins. Each destination has its own distinct flavor, so pick the ones your guests will love. Your charter includes the picks below; more options are welcome at an additional cost.</p>
-    ${HOT_ROASTS.map((r) => `<fieldset class="field"><legend>Hot coffee, ${esc(r.label.toLowerCase())}: choose 1 destination</legend>${originTiles(`charter_${r.id}`, "radio", cm[r.id])}</fieldset>`).join("")}
-    <fieldset class="field"><legend>Cold brew: choose ${inc.coldOrigins} different destinations</legend>${originTiles("charterCold", "checkbox", cm.coldOrigins)}</fieldset>
+    ${HOT_ROASTS.map((r) => `<fieldset class="field"><legend>Hot coffee, ${esc(r.label.toLowerCase())}: choose 1 destination</legend>${originTiles(`charter_${r.id}`, "radio", cm[r.id], CHARTER_ORIGINS)}</fieldset>`).join("")}
+    <fieldset class="field"><legend>Cold brew keg: choose ${inc.coldOrigins} destinations</legend>${originTiles("charterCold", "checkbox", cm.coldOrigins, CHARTER_ORIGINS)}</fieldset>
     <fieldset class="field"><legend>Drink flavors: choose ${inc.coffees}</legend>${drinkCards("coffee", "charterCoffee", cm.coffees)}</fieldset>
     <fieldset class="field"><legend>Tea: choose ${inc.teas}</legend>${drinkCards("tea", "charterTea", cm.teas)}</fieldset>
     <p class="warn extras-line" id="charter-extras" role="status">${charterExtrasNote()}</p>`;
@@ -331,7 +331,7 @@ function renderReview() {
     const cm = state.charterMenu;
     const o = (id) => ORIGINS.find((x) => x.id === id)?.name ?? "";
     rows.push(["Hot coffee", `Medium: ${o(cm.medium)}, Dark: ${o(cm.dark)}`]);
-    rows.push(["Cold brew", cm.coldOrigins.map(o).join(", ")]);
+    rows.push(["Cold brew keg", cm.coldOrigins.map(o).join(", ")]);
     rows.push(["Drink flavors", cm.coffees.map(charterDrinkName).join(", ")]);
     rows.push(["Tea", cm.teas.map(charterDrinkName).join(", ")]);
     const extra = charterExtras(cm);
@@ -420,7 +420,7 @@ function validateStep(n) {
       const cm = state.charterMenu;
       if (!cm.medium) errs.push("Choose a destination for your medium roast.");
       if (!cm.dark) errs.push("Choose a destination for your dark roast.");
-      if (cm.coldOrigins.length < CHARTER_INCLUDED.coldOrigins) errs.push(`Choose ${CHARTER_INCLUDED.coldOrigins} different destinations for cold brew.`);
+      if (cm.coldOrigins.length < CHARTER_INCLUDED.coldOrigins) errs.push(`Choose ${CHARTER_INCLUDED.coldOrigins} destinations for your cold brew keg.`);
       if (cm.coffees.length < CHARTER_INCLUDED.coffees) errs.push(`Choose ${CHARTER_INCLUDED.coffees} drink flavors.`);
       if (cm.teas.length < CHARTER_INCLUDED.teas) errs.push("Choose a tea.");
     }
