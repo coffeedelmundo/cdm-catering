@@ -35,7 +35,7 @@ test("cookies are $4 and First Class can have zero loaf", () => {
   assert.equal(e.subtotalCents, 3 * 2700 + 30 * 650 + 60 * 400);
   assert.equal(e.lines.some((l) => l.label.includes("loaf")), false);
   const econ = estimate({ ...base, package: "economy", guests: 20, qty: { c96: 2 }, addons: { cookies: 20 } });
-  assert.equal(econ.totalCents, 5400 + 8000);
+  assert.equal(econ.totalCents, 5400 + 8000 + 1500, "$134 is under $150, so $15 delivery");
 });
 
 test("cold brew favors follow bottle tiers", () => {

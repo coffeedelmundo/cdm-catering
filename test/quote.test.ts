@@ -15,10 +15,12 @@ test("draft quote matches the estimate", () => {
   assert.equal(q.discountLabel, "Community discount (10%, Nonprofit)");
 });
 
-test("quoted delivery stays open until set", () => {
-  const q = draftFromEstimate(estimate({ ...base, orgType: "business", package: "h2", guests: 30 }), "Business");
-  assert.equal(q.deliveryCents, null);
-  assert.equal(quoteTotals(q).deliveryText, "To be confirmed");
+test("draft quote carries the delivery fee", () => {
+  const small = draftFromEstimate(estimate({ ...base, orgType: "business", package: "h2", guests: 10 }), "Business");
+  assert.equal(small.deliveryCents, 1500);
+  assert.equal(quoteTotals(small).totalCents, 10000 + 1500);
+  const big = draftFromEstimate(estimate({ ...base, orgType: "business", package: "h2", guests: 30 }), "Business");
+  assert.equal(big.deliveryCents, 0);
 });
 
 test("sanitize cleans edited input", () => {

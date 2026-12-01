@@ -26,8 +26,9 @@ export const PRICES = {
   addonCookie: 400,
   addonMilk: 450,
   menuBoard: 7500,
-  smallOrderDelivery: 2500,
-  firstClassFreeDeliveryAt: 15000,
+  /** Drop-off delivery: $15 when the subtotal (before discount) is under $150, free at $150 or more. */
+  smallOrderDelivery: 1500,
+  freeDeliveryAt: 15000,
   communityDiscountRate: 0.1,
 } as const;
 
@@ -172,30 +173,12 @@ export function estimate(input: EstimateInput): Estimate {
   const discountApplies = discountEligible(input.orgType);
   const discountCents = discountApplies ? Math.round(subtotalCents * PRICES.communityDiscountRate) : 0;
 
-  switch (input.package) {
-    case "economy": {
-      const carafes = qty.c96 + qty.c25;
-      delivery = carafes < 2
-        ? { kind: "amount", cents: PRICES.smallOrderDelivery, label: money(PRICES.smallOrderDelivery) }
-        : { kind: "Free", cents: 0, label: "Free" };
-      break;
-    }
-    case "business":
-      delivery = qty.bottles < 25
-        ? { kind: "amount", cents: PRICES.smallOrderDelivery, label: money(PRICES.smallOrderDelivery) }
-        : { kind: "Free", cents: 0, label: "Free" };
-      break;
-    case "first":
-      delivery = subtotalCents >= PRICES.firstClassFreeDeliveryAt
-        ? { kind: "Free", cents: 0, label: "Free" }
-        : { kind: "Quoted", cents: 0, label: "Quoted at confirmation" };
-      break;
-    case "charter":
-    case "h3":
-      delivery = { kind: "Included", cents: 0, label: "Included" };
-      break;
-    default:
-      delivery = { kind: "Quoted", cents: 0, label: "Quoted at confirmation" };
+  if (isCharter) {
+    delivery = { kind: "Included", cents: 0, label: "Included" };
+  } else if (subtotalCents < PRICES.freeDeliveryAt) {
+    delivery = { kind: "amount", cents: PRICES.smallOrderDelivery, label: money(PRICES.smallOrderDelivery) };
+  } else {
+    delivery = { kind: "Free", cents: 0, label: "Free" };
   }
 
   const totalCents = subtotalCents - discountCents + delivery.cents;
