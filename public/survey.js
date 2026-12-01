@@ -63,8 +63,6 @@ function renderOriginCards() {
       <h3>${flag(o.id)}${esc(o.name)}</h3>
       <p class="detail">${esc(o.detail)}</p>
       <p class="notes">${esc(o.notes)}</p>
-      <p class="roasts">${availability[o.id].roasts.length ? `Roasts: ${esc(availability[o.id].roasts.map(roastLabel).join(", "))}` : "Not roasting right now"}</p>
-      ${availability[o.id].keg ? `<span class="tag tag-jade">On cold brew keg</span>` : ""}
     </li>`).join("");
 }
 
@@ -82,7 +80,6 @@ async function loadMenu() {
     const data = await res.json();
     availability = normalizeAvailability(data.availability);
   } catch { return; }
-  renderOriginCards();
   renderMenuCopy();
   if (step === 4 && state.package) renderDestination();
 }
