@@ -103,7 +103,7 @@ Show only what the package needs:
 | Holiday Private Charter | exactly 2 | set menu shown | | |
 
 - Origins: Ethiopia, El Salvador, Mexico, Colombia, Cameroon (show tasting notes)
-- Cold brew flavors: Black (no flavor), Cafe Da, Cacao, Cafe de Olla, Caramelo
+- Cold brew flavors: Black (no flavor), Cafe Da (Ethiopia), Cacao (El Salvador), Cafe de Olla (Mexico), Cacao Blanco (Nicaragua). Photo tiles from public/images/cold-brew/
 - Loaf flavors: Sweet Plantain and Banana Nut, Blueberry, Lemon, Seasonal
 - Charter set menu: Cafe Da, Cafe de Olla, Cacao Blanco, Caramelo Cacao
 - Quantity controls: minus button, number input, plus button (44px touch targets). Loaf moves in steps of 6, minimum 6.
