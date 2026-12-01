@@ -2,7 +2,7 @@
 // POST /admin/menu → save; the landing page, survey, and server checks pick it up automatically
 // Protected with the same Basic auth as /admin.
 
-import { checkAdmin } from "../../src/admin-auth";
+import { checkAdmin, isSameOriginPost, blockedPost } from "../../src/admin-auth";
 import { loadAvailability, saveAvailability } from "../../src/menu-store";
 import { ORIGINS, ROASTS, normalizeAvailability, originsWithRoast, kegOrigins, type Availability } from "../../src/catalog";
 import { esc } from "../../emails/shared";
@@ -12,7 +12,7 @@ interface Env {
   ADMIN_PASSWORD: string;
 }
 
-const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" };
+const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "same-origin" };
 
 function warnings(av: Availability): string[] {
   const w: string[] = [];
@@ -71,8 +71,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const denied = checkAdmin(request, env.ADMIN_PASSWORD);
   if (denied) return denied;
   const url = new URL(request.url);
-  const origin = request.headers.get("origin");
-  if (origin && origin !== url.origin) return new Response("Forbidden", { status: 403 });
+  if (!isSameOriginPost(request)) return blockedPost("/admin/menu");
 
   const form = await request.formData();
   const raw: Record<string, { roasts: string[]; keg: boolean }> = {};

@@ -3,7 +3,7 @@
 // With "to", both emails go only to those addresses (handy for testing).
 // With "to" and sampleQuote: true, only a sample of the approved-quote email is sent to them.
 
-import { checkAdmin } from "../../src/admin-auth";
+import { checkAdmin, isSameOriginPost, blockedPost } from "../../src/admin-auth";
 import { resendBookingEmails, type MailEnv } from "../../src/notify";
 import { addressList } from "../../src/sign";
 import { sendViaResend } from "../../src/notify";
@@ -21,6 +21,7 @@ interface Env extends MailEnv {
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const denied = checkAdmin(request, env.ADMIN_PASSWORD);
   if (denied) return denied;
+  if (!isSameOriginPost(request)) return blockedPost("/admin");
 
   const isJson = (request.headers.get("content-type") ?? "").includes("application/json");
   let ref = "", to = "", sampleQuote = false;
