@@ -228,11 +228,11 @@ export const ORG_TYPES: Record<OrgType, string> = {
   other: "Other",
 };
 /** Groups that get the 10% community discount. */
-export const DISCOUNT_ORG_TYPES: OrgType[] = ["nonprofit", "school", "service"];
+export const DISCOUNT_ORG_TYPES: OrgType[] = ["nonprofit", "school", "government", "service"];
 export const discountEligible = (t: string): boolean => (DISCOUNT_ORG_TYPES as string[]).includes(t);
 
 export const OCCASIONS = [
-  "Team meeting", "Celebration", "Holiday party", "Community event", "Brand activation", "Other",
+  "Team meeting", "Celebration", "Wedding", "Private party", "Holiday party", "Community event", "Brand activation", "Other",
 ] as const;
 
 export const QTY_LABELS: Record<QtyKey, string> = {

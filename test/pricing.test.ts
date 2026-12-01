@@ -160,8 +160,8 @@ test("free oat milk with carafes", () => {
   assert.equal(biz.lines.some((l) => l.included), false);
 });
 
-test("community discount only for nonprofit, school, service", () => {
+test("community discount only for nonprofit, school, government, service", () => {
   const run = (orgType: any) => estimate({ package: "economy", guests: 12, orgType, qty: { c96: 2 }, addons: {}, menuBoard: false }).discountApplies;
-  for (const t of ["nonprofit", "school", "service"]) assert.equal(run(t), true, t);
-  for (const t of ["business", "private", "wedding", "government", "other"]) assert.equal(run(t), false, t);
+  for (const t of ["nonprofit", "school", "government", "service"]) assert.equal(run(t), true, t);
+  for (const t of ["business", "private", "wedding", "other"]) assert.equal(run(t), false, t);
 });
