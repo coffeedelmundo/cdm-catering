@@ -6,6 +6,7 @@ import { checkAdmin } from "../../src/admin-auth";
 import { reviewLink, type MailEnv } from "../../src/notify";
 import { PACKAGES, budgetById, ORG_TYPES, type PackageId, type OrgType } from "../../src/catalog";
 import { esc } from "../../emails/shared";
+import { serviceAreaFlag } from "../../src/service-area";
 
 interface Env extends MailEnv {
   DB: D1Database;
@@ -34,7 +35,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const bookings = (await env.DB.prepare("SELECT * FROM bookings ORDER BY id DESC LIMIT 500").all<Record<string, any>>()).results;
 
   if (url.searchParams.get("format") === "csv") {
-    const cols = ["ref", "created_at", "status", "quote_status", "name", "organization", "org_type", "email", "phone", "event_date", "arrival_time", "guests", "budget", "address", "event_type", "package", "total_estimate", "quote_total", "notes"];
+    const cols = ["ref", "created_at", "status", "quote_status", "name", "organization", "org_type", "email", "phone", "event_date", "arrival_time", "guests", "budget", "address", "zip", "service_area", "event_type", "package", "total_estimate", "quote_total", "notes"];
     const csv = [cols.join(","), ...bookings.map((r) => cols.map((c) => csvCell(c === "budget" ? budgetById(r.budget)?.label ?? "" : r[c])).join(","))].join("\n");
     return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="cdm-catering-requests.csv"`, "cache-control": "no-store" } });
   }
@@ -48,7 +49,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       <td><strong>${esc(r.ref)}</strong><br><small>${esc(pt(r.created_at))}</small></td>
       <td>${esc(r.name)}${r.organization ? `<br><small>${esc(r.organization)}</small>` : ""}<br><small>${esc(ORG_TYPES[r.org_type as OrgType] ?? r.org_type)}</small></td>
       <td><a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.phone ? `<br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : ""}</td>
-      <td>${esc(day(r.event_date))}<br><small>${esc(r.guests)} guests</small></td>
+      <td>${esc(day(r.event_date))}<br><small>${esc(r.guests)} guests${r.zip ? ` · ${esc(r.zip)}` : ""}</small>${serviceAreaFlag(r.service_area) ? `<br><span class="pill warn">${esc(serviceAreaFlag(r.service_area))}</span>` : ""}</td>
       <td>${esc(PACKAGES[r.package as PackageId]?.name ?? r.package)}<br><small>Budget: ${esc(budgetById(r.budget)?.label ?? "Not given")}</small></td>
       <td class="num">${esc(r.quote_total != null ? "$" + Number(r.quote_total).toFixed(2) : r.total_estimate)}<br>${quote}</td>
       <td class="actions">
@@ -81,7 +82,7 @@ table{width:100%;border-collapse:collapse;min-width:760px}th{text-align:left;fon
 td{padding:10px 6px;border-bottom:1px solid #ececec;vertical-align:top}small{color:#555}td.num{font-family:JetBrains Mono,monospace;color:#00775c}
 a{color:#00775c}.btn{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:4px;background:#ffba00;color:#000;border:2px solid #ffba00;font:600 13px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;text-decoration:none;cursor:pointer;margin:0 6px 6px 0}
 .btn.light{background:#fff;border-color:#000}.btn.dark{background:#000;color:#fff;border-color:#000}td.actions form{display:inline}
-.pill{display:inline-block;margin-top:4px;padding:1px 8px;border:1.5px solid #d0d0d0;border-radius:3px;font:11px JetBrains Mono,monospace;color:#555}.pill.ok{border-color:#009473;color:#00775c}
+.pill{display:inline-block;margin-top:4px;padding:1px 8px;border:1.5px solid #d0d0d0;border-radius:3px;font:11px JetBrains Mono,monospace;color:#555}.pill.ok{border-color:#009473;color:#00775c}.pill.warn{border-color:#C0392B;color:#8e2a1f;background:rgba(192,57,43,.08)}
 .msg{padding:12px 14px;border-radius:4px;margin-bottom:16px;font-weight:600;background:rgba(0,148,115,.1);color:#00775c}.empty{color:#555;padding:12px 0}
 </style></head><body>
 <header><div><p>CDM CATERING</p><h1>Inquiries</h1></div><div><a class="btn" href="/admin/menu">Menu settings</a><a class="btn dark" href="/admin?format=csv">Download CSV</a></div></header>

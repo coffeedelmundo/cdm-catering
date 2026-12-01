@@ -78,3 +78,7 @@ CREATE TABLE IF NOT EXISTS origin_settings (
 ALTER TABLE bookings ADD COLUMN addon_oat INTEGER DEFAULT 0;
 ALTER TABLE bookings ADD COLUMN addon_almond INTEGER DEFAULT 0;
 ALTER TABLE bookings ADD COLUMN addon_coconut INTEGER DEFAULT 0;
+
+-- Event ZIP and LA County service area check (migration 0008).
+ALTER TABLE bookings ADD COLUMN zip TEXT;
+ALTER TABLE bookings ADD COLUMN service_area TEXT;  -- la, border, outside

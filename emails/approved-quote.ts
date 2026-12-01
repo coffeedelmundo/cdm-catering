@@ -24,7 +24,7 @@ export function approvedQuote(ref: string, b: Booking, q: Quote, approvedAt: str
     ["Date", longDate(b.eventDate)],
     ["Arrival", time12(b.arrivalTime)],
     ["Guests", String(b.guests)],
-    ["Address", b.address],
+    ["Address", b.zip ? `${b.address} ${b.zip}` : b.address],
     ["Occasion", b.occasion || "Not specified"],
   ];
   const menu = menuRows(b);

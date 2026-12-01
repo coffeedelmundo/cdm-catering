@@ -7,7 +7,7 @@ import {
   ORG_TYPES, discountEligible, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
-  startingAddons, emptyAddons, includedOatMilk, splitTreats, treatMixFor, TREAT_MIX_LABEL,
+  startingAddons, emptyAddons, includedOatMilk, serviceArea, serviceAreaNote, ZIP_RE, splitTreats, treatMixFor, TREAT_MIX_LABEL,
 } from "./pricing.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -20,7 +20,7 @@ const ADDON_HINTS = { hours: "$30 per hour", favors: "$6.50 / $6.25 / $6.00 by v
 
 const blank = () => ({
   name: "", organization: "", email: "", phone: "", orgType: "business",
-  eventDate: "", arrivalTime: "", guests: "", address: "", occasion: "", budget: "",
+  eventDate: "", arrivalTime: "", guests: "", address: "", zip: "", occasion: "", budget: "",
   package: null, origins: [], originRoasts: {}, coldBrewFlavors: [], loafFlavors: [], cookieFlavors: [],
   charterMenu: { medium: "", dark: "", coldOrigins: [], coffees: [], teas: [] },
   qty: { c96: 0, c25: 0, bottles: 0, loaf: 0, packs: 0 },
@@ -118,9 +118,17 @@ function totalText(est) {
   return est.totalLabel + (est.delivery.kind === "Quoted" ? " + delivery" : "");
 }
 
+// Soft service area note: we cater in LA County, but anyone can still send a request.
+function showAreaNote() {
+  const note = $("#area-note");
+  const text = ZIP_RE.test(state.zip) ? serviceAreaNote(serviceArea(state.zip)) : "";
+  note.textContent = text;
+  note.hidden = !text;
+}
+
 function syncFromInputs() {
   const fd = new FormData(form);
-  for (const k of ["name", "organization", "email", "phone", "eventDate", "arrivalTime", "guests", "address", "occasion", "notes"]) {
+  for (const k of ["name", "organization", "email", "phone", "eventDate", "arrivalTime", "guests", "address", "zip", "occasion", "notes"]) {
     if (fd.has(k)) state[k] = String(fd.get(k)).trim();
   }
   state.orgType = fd.get("orgType") || "business";
@@ -128,7 +136,7 @@ function syncFromInputs() {
 }
 
 function syncToInputs() {
-  for (const k of ["name", "organization", "email", "phone", "eventDate", "arrivalTime", "guests", "address", "occasion", "notes"]) {
+  for (const k of ["name", "organization", "email", "phone", "eventDate", "arrivalTime", "guests", "address", "zip", "occasion", "notes"]) {
     const el = form.elements.namedItem(k);
     if (el) el.value = state[k];
   }
@@ -367,7 +375,7 @@ function renderReview() {
   if (p.coldBrew) rows.push(["Cold brew flavors", state.coldBrewFlavors.join(", ")]);
   if (p.loafFlavors) rows.push(["Loaf flavors", state.loafFlavors.join(", ") || "None"]);
   if (state.addons.cookies > 0) rows.push(["Cookies", `${state.addons.cookies}: ${state.cookieFlavors.join(", ")}`]);
-  const wide = [["Address", state.address]];
+  const wide = [["Address", `${state.address} ${state.zip}`.trim()]];
   if (state.notes) wide.push(["Notes for your flight crew", state.notes]);
   $("#summary").innerHTML =
     rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("") +
@@ -434,11 +442,13 @@ function validateStep(n) {
   if (n === 2) {
     const badDate = !state.eventDate || state.eventDate < todayISO();
     const badGuests = guestsNum() < 1;
-    markInvalid("eventDate", badDate); markInvalid("guests", badGuests); markInvalid("address", !state.address);
+    const badZip = !ZIP_RE.test(state.zip);
+    markInvalid("eventDate", badDate); markInvalid("guests", badGuests); markInvalid("address", !state.address); markInvalid("zip", badZip);
     if (badDate) errs.push("Please choose an event date that is today or later.");
     if (badGuests) errs.push("Number of guests must be at least 1.");
     if (!state.budget) errs.push("Please choose a budget range, or pick \"Not sure yet\".");
     if (!state.address) errs.push("Please enter the delivery or event address.");
+    if (badZip) errs.push("Please enter a 5 digit ZIP code.");
   }
   if (n === 3 && !state.package) errs.push("Please choose a flight package.");
   if (n === 4) {
@@ -552,6 +562,7 @@ function restart() {
   resetTurnstile();
   $("#discount-line").hidden = true;
   $("#rush-warning").hidden = true;
+  $("#area-note").hidden = true;
   $("#cleared").hidden = true;
   form.hidden = false;
   $(".progress").hidden = false;
@@ -593,6 +604,7 @@ function onInput(e) {
   if (t.id === "menu-board") { state.menuBoard = t.checked; renderLiveEstimate(); return; }
   syncFromInputs();
   if (t.name === "orgType") $("#discount-line").hidden = !discountEligible(state.orgType);
+  if (t.name === "zip") showAreaNote();
   if (t.name === "eventDate" || t.name === "arrivalTime") {
     $("#rush-warning").hidden = !(state.eventDate && hoursUntil(state.eventDate, state.arrivalTime) < 48);
   }

@@ -21,7 +21,7 @@ function passRows(ctx: EmailContext): [string, string][] {
     ["Guests", String(b.guests)],
     ["Destinations", destinationsText(b)],
     ["Passenger", b.organization ? `${b.name}, ${b.organization}` : b.name],
-    ["Address", b.address],
+    ["Address", b.zip ? `${b.address} ${b.zip}` : b.address],
   ];
 }
 

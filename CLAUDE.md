@@ -79,7 +79,8 @@ A six-step form with a progress bar. Black header reads "BOARDING PASS / Request
 - Event date (required). If less than 48 hours away, show a red warning to call (323) 366-4005.
 - Arrival time
 - Number of guests (required, at least 1)
-- Delivery or event address (required)
+- Delivery or event address (required) and ZIP code (required, 5 digits)
+- Service area: LA County by ZIP (`src/service-area.ts`, lists in `src/la-zips.ts`). Outside or border ZIPs are never blocked: the survey shows a soft note, and the booking is saved with `service_area` (`la`, `border`, `outside`) and flagged in red in the team email and on /admin
 - Occasion: Team meeting, Celebration, Wedding, Private party, Holiday party, Community event, Brand activation, Other
 - Fine print: "48-hour minimum notice. 7-day notice for orders exceeding current inventory."
 

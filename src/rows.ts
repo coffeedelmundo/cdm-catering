@@ -11,7 +11,7 @@ export function rowToBooking(r: Record<string, any>): Booking {
   return {
     name: r.name, organization: r.organization ?? "", orgType: r.org_type as OrgType,
     email: r.email, phone: r.phone ?? "", eventDate: r.event_date, arrivalTime: r.arrival_time ?? "",
-    guests: Number(r.guests), address: r.address, occasion: r.event_type ?? "", budget: r.budget ?? "",
+    guests: Number(r.guests), address: r.address, zip: r.zip ?? "", serviceArea: (r.service_area ?? "la") as any, occasion: r.event_type ?? "", budget: r.budget ?? "",
     package: r.package as PackageId,
     origins: list(r.origins),
     originRoasts: (() => { try { const o = JSON.parse(r.origin_roasts ?? "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; } })(), coldBrewFlavors: list(r.cold_brew_flavors), loafFlavors: list(r.loaf_flavors), cookieFlavors: list(r.cookie_flavors),

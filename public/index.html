@@ -334,6 +334,11 @@
               <label for="f-address">Delivery or event address <span class="req">required</span></label>
               <input id="f-address" name="address" autocomplete="street-address" required>
             </div>
+            <div class="field field-zip">
+              <label for="f-zip">ZIP code <span class="req">required</span></label>
+              <input id="f-zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required aria-describedby="area-note">
+              <p class="warn" id="area-note" role="status" hidden></p>
+            </div>
             <div class="field">
               <label for="f-occasion">Occasion</label>
               <select id="f-occasion" name="occasion"></select>

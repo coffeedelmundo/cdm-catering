@@ -88,8 +88,8 @@ async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: str
       origins, cold_brew_flavors, loaf_flavors,
       qty_c96, qty_c25, qty_bottles, qty_loaf, qty_packs,
       addon_hours, addon_favors, addon_loaf, menu_board, notes,
-      subtotal, discount, delivery, total_estimate, budget, addon_cookies, cookie_flavors, charter_menu, origin_roasts, addon_oat, addon_almond, addon_coconut
-    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      subtotal, discount, delivery, total_estimate, budget, addon_cookies, cookie_flavors, charter_menu, origin_roasts, addon_oat, addon_almond, addon_coconut, zip, service_area
+    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       temp, createdAt, b.sourcePage || null, b.name, b.organization || null, b.orgType, b.email, b.phone || null,
@@ -102,6 +102,7 @@ async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: str
       est.deliveryStored, est.totalLabel, b.budget || null, b.addons.cookies, JSON.stringify(b.cookieFlavors), b.charterMenu ? JSON.stringify(b.charterMenu) : null,
       Object.keys(b.originRoasts).length ? JSON.stringify(b.originRoasts) : null,
       b.addons.oat, b.addons.almond, b.addons.coconut,
+      b.zip, b.serviceArea,
     )
     .run();
   const id = Number(result.meta.last_row_id);

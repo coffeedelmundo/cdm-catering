@@ -6,6 +6,7 @@ import {
 } from "./shared";
 import { todayPacific } from "../src/validate";
 import { charterExtras } from "../src/catalog";
+import { serviceAreaFlag } from "../src/service-area";
 
 export function teamSubject(ctx: EmailContext): string {
   const b = ctx.booking;
@@ -46,7 +47,7 @@ export function teamNotification(ctx: EmailContext): { subject: string; html: st
     ["Arrival", time12(b.arrivalTime)],
     ["Guests", String(b.guests)],
     ["Budget", budgetLabel(b)],
-    ["Address", b.address],
+    ["Address", b.zip ? `${b.address} ${b.zip}` : b.address],
     ["Occasion", b.occasion || "Not specified"],
   ];
   const menu = menuRows(b);
@@ -61,6 +62,7 @@ export function teamNotification(ctx: EmailContext): { subject: string; html: st
   const pill = (text: string, color: string, bg: string) =>
     `<span style="display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border:1.5px solid ${color};border-radius:3px;background:${bg};font-family:${MONO};font-size:12px;color:${color};">${esc(text)}</span>`;
   const flags = [
+    serviceAreaFlag(b.serviceArea) ? pill(serviceAreaFlag(b.serviceArea), C.red, "rgba(192,57,43,0.08)") : "",
     ctx.est.discountApplies ? pill(`Discount claimed: verify ${org.toLowerCase()}`, C.red, "rgba(192,57,43,0.08)") : "",
     pill(`Lead time: ${lead} ${lead === 1 ? "day" : "days"}`, lead < 2 ? C.red : C.black, C.surface),
     charterExtras(b.charterMenu) ? pill(`Extra menu options: ${charterExtras(b.charterMenu)}`, C.red, "rgba(192,57,43,0.08)") : "",
@@ -109,6 +111,7 @@ ${kvTable(footer)}
     `NEW BOOKING ${ctx.ref}`,
     `${packageName(b)}, ${b.guests} guests, ${dayMonD(b.eventDate)}`,
     ``,
+    serviceAreaFlag(b.serviceArea) ? `FLAG: ${serviceAreaFlag(b.serviceArea)}` : ``,
     ctx.est.discountApplies ? `FLAG: Discount claimed: verify ${org.toLowerCase()}` : ``,
     `Lead time: ${lead} days | Status: new`,
     `Reply to client: ${b.email}${b.phone ? ` | Call client: ${b.phone}` : ""}`,

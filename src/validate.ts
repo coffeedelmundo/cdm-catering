@@ -5,6 +5,7 @@ import {
   type PackageId, type OrgType,
 } from "./catalog";
 import { normalize, type Quantities, type Addons } from "./pricing";
+import { ZIP_RE, serviceArea, type ServiceArea } from "./service-area";
 
 export interface Booking {
   name: string;
@@ -16,6 +17,10 @@ export interface Booking {
   arrivalTime: string; // HH:MM or ""
   guests: number;
   address: string;
+  /** 5 digit ZIP of the event address. */
+  zip: string;
+  /** Computed on the server from the ZIP: la, border, or outside. */
+  serviceArea: ServiceArea;
   occasion: string;
   /** Budget range id from BUDGETS, or "". */
   budget: string;
@@ -63,6 +68,7 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
   const arrivalTime = str(body.arrivalTime, 5);
   const guests = Math.floor(Number(body.guests));
   const address = str(body.address, 300);
+  const zip = str(body.zip, 10).slice(0, 5);
   const occasion = OCCASIONS.includes(body.occasion) ? body.occasion : "";
   const pkg = body.package as PackageId;
 
@@ -76,6 +82,7 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
   if (arrivalTime && !/^\d{2}:\d{2}$/.test(arrivalTime)) errors.push("Arrival time is not valid.");
   if (!Number.isFinite(guests) || guests < 1 || guests > 10000) errors.push("Number of guests must be at least 1.");
   if (!address) errors.push("Delivery or event address is required.");
+  if (!ZIP_RE.test(zip)) errors.push("A 5 digit ZIP code is required.");
 
   const def = PACKAGES[pkg];
   if (!def || (def.holiday && !HOLIDAY_ENABLED)) {
@@ -136,7 +143,7 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
   return {
     ok: true,
     data: {
-      name, email, orgType, eventDate, arrivalTime, guests, address, occasion,
+      name, email, orgType, eventDate, arrivalTime, guests, address, zip, serviceArea: serviceArea(zip), occasion,
       budget: budgetById(body.budget) ? String(body.budget) : "",
       organization: str(body.organization, 160),
       phone: str(body.phone, 40),

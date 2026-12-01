@@ -8,6 +8,7 @@ import {
 } from "./catalog";
 
 export * from "./catalog";
+export * from "./service-area";
 
 export const PRICES = {
   c96: 2700,

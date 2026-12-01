@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { estimate, startingQuantities, recommendedPackage, bottleRate, money } from "../src/pricing";
 import { validateBooking } from "../src/validate";
+import { serviceArea, serviceAreaFlag } from "../src/service-area";
 import { charterExtras, normalizeCharterMenu, DEFAULT_AVAILABILITY } from "../src/catalog";
 
 const base = { orgType: "business" as const, qty: {}, addons: {}, menuBoard: false };
@@ -105,7 +106,7 @@ test("validation rejects bad input and ignores browser totals", () => {
   const now = new Date("2026-11-30T20:00:00Z");
   const good = {
     name: "Ana Diaz", email: "ana@example.org", orgType: "nonprofit", eventDate: "2026-12-10",
-    guests: 80, address: "123 Main St", package: "charter",
+    guests: 80, address: "123 Main St", zip: "90011", package: "charter",
     charterMenu: { medium: "el-salvador", dark: "mexico", coldOrigins: ["el-salvador", "mexico"], coffees: ["cafe-da", "cacao", "caramelo"], teas: ["japan-matcha"] },
     total: 1, subtotal: 1,
   };
@@ -169,4 +170,21 @@ test("community discount only for nonprofit, school, government, service", () =>
   const run = (orgType: any) => estimate({ package: "economy", guests: 12, orgType, qty: { c96: 2 }, addons: {}, menuBoard: false }).discountApplies;
   for (const t of ["nonprofit", "school", "government", "service"]) assert.equal(run(t), true, t);
   for (const t of ["business", "private", "wedding", "other"]) assert.equal(run(t), false, t);
+});
+
+test("service area by ZIP: flag, never block", () => {
+  assert.equal(serviceArea("90011"), "la", "South Central");
+  assert.equal(serviceArea("90802"), "la", "Long Beach");
+  assert.equal(serviceArea("93550"), "la", "Palmdale");
+  assert.equal(serviceArea("91361"), "border", "Westlake Village is split with Ventura County");
+  assert.equal(serviceArea("92602"), "outside", "Irvine");
+  assert.equal(serviceArea("94103"), "outside", "San Francisco");
+  const now = new Date("2026-12-01T12:00:00-08:00");
+  const base = { name: "A", email: "a@example.org", eventDate: "2026-12-20", guests: 20, address: "1 Way", package: "business", coldBrewFlavors: ["Cafe Da"], qty: { bottles: 20 } };
+  assert.equal(validateBooking({ ...base }, now).ok, false, "ZIP is required");
+  const irvine = validateBooking({ ...base, zip: "92602" }, now);
+  assert.equal(irvine.ok, true, "outside LA County can still submit");
+  if (irvine.ok) assert.equal(irvine.data.serviceArea, "outside");
+  assert.equal(serviceAreaFlag("outside"), "Outside LA County: verify location and travel");
+  assert.equal(serviceAreaFlag("la"), "");
 });
