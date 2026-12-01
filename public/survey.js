@@ -33,10 +33,6 @@ let availability = normalizeAvailability(DEFAULT_AVAILABILITY);
 /** Small flag image next to an origin name (decorative: the name is always shown in text). */
 const flag = (id) => `<img class="flag" src="images/flags/${esc(id)}.png" width="24" height="18" alt="" loading="lazy">`;
 const originsIn = (ids) => ORIGINS.filter((o) => ids.includes(o.id));
-const joinNames = (ids, word) => {
-  const n = originsIn(ids).map((o) => o.name);
-  return n.length < 2 ? (n[0] ?? "none right now") : `${n.slice(0, -1).join(", ")} ${word} ${n[n.length - 1]}`;
-};
 let step = 1;
 let seededFor = "";
 let turnstileWidget = null;
@@ -66,12 +62,6 @@ function renderOriginCards() {
     </li>`).join("");
 }
 
-// Landing page copy that names the charter origins.
-function renderMenuCopy() {
-  const hot = [...new Set([...originsWithRoast(availability, "medium"), ...originsWithRoast(availability, "dark")])];
-  $$('[data-menu="hot-list"]').forEach((el) => { el.textContent = joinNames(hot, "or"); });
-  $$('[data-menu="keg-list"]').forEach((el) => { el.textContent = joinNames(kegOrigins(availability), "and"); });
-}
 
 async function loadMenu() {
   try {
@@ -80,7 +70,6 @@ async function loadMenu() {
     const data = await res.json();
     availability = normalizeAvailability(data.availability);
   } catch { return; }
-  renderMenuCopy();
   if (step === 4 && state.package) renderDestination();
 }
 
@@ -277,6 +266,7 @@ function charterMenuFields() {
 function renderDestination() {
   const p = PACKAGES[state.package];
   let html = `<div class="callout"><strong>Our recommendation:</strong> ${esc(p.recommendation)}</div>`;
+  if (p.coldBrew || p.setMenu) html += `<p class="learn-line">New to cold brew? <a href="/faq#cold-brew" target="_blank" rel="noopener">Learn what makes it different</a> (opens in a new tab, your answers stay here).</p>`;
   if (p.origins) {
     const [min, max] = p.origins;
     html += `<fieldset class="field"><legend>${min === max ? `Choose exactly ${max} destinations` : `Choose up to ${max} destinations`}</legend>${checkboxGroup("origins", originsIn(hotOrigins(availability)), state.origins, max)}</fieldset>`;
@@ -715,7 +705,6 @@ $$("[data-pick]").forEach((a) => a.addEventListener("click", () => {
 // ---------- Init ----------
 applySeasonal();
 renderOriginCards();
-renderMenuCopy();
 loadMenu();
 renderCharterMenu();
 renderStaticControls();

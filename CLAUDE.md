@@ -47,9 +47,10 @@ cdm-catering/
 
 ## Landing page sections (in order)
 
-1. **Nav (black):** CDM mark + "COFFEE DEL MUNDO" wordmark. Links: Destinations, Flights, Holiday, and a gold "Book your flight" button. All link to anchors on the page.
+1. **Nav (black):** CDM mark + "COFFEE DEL MUNDO" wordmark. Links: Destinations, Flights, Holiday, FAQ (`/faq`), and a gold "Book your flight" button. All link to anchors on the page.
 2. **Hero (black):** eyebrow "COFFEE DEL MUNDO CATERING" in gold; headline "BOOK YOUR FLIGHT"; subline "Black & Latino owned award winning coffee experience. 100% plant-based menu."; buttons "Start your booking" (gold, jumps to `#book`) and "Call (323) 366-4005" (outline, `tel:` link). Stat strip below a dashed line: 5 single-origin destinations, 100% plant-based, roasted in South Central LA.
 3. **Intro:** the three handover paragraphs, max width 640px, bold phrases in jade.
+3b. **Coffee 101:** "FLIGHT SCHOOL" divider, four teaser cards (What is cold brew? Why 100% dairy free? Why no espresso? What is specialty coffee?) linking to `/faq` anchors, plus a "Read the full FAQ" button.
 4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador/Bourbon, Mexico/Catuai, Colombia/Tabi, Cameroon/Longberry) with tasting notes.
 5. **Catering packages (`#flights`):** ticket-tear divider, then Economy, Business Class, and First Class in a row of three (First Class is the featured "Most popular" card: gold border, gold tag, gold button), with Private Charter on its own full width row below. Each has tag, name, subtitle, description, recommendation callout, what's included, pricing, fine print, and a "Book" button to `#book`. Private Charter is the premium card: black background with gold tag and gold button.
 6. **Holiday specials (`#holiday`):** "LIMITED TIME" divider, red holiday banner ("Book before December 15 for priority scheduling"), three red-bordered cards. This section is seasonal; make it easy to remove (one block, or a config flag).
@@ -58,6 +59,10 @@ cdm-catering/
 9. **Footer:** brand name, tagline lines, address, jon@coffeedelmundo.com, @coffeedelmundoLA, legal fine print.
 
 Must work at phone width: grids stack, sidebar drops below the survey, nav wraps.
+
+## FAQ page (`public/faq.html`, served at `/faq`)
+
+Education is core to the brand. Sections: What is cold brew, Why cold brew coffee, Why 100% dairy free, Why no espresso, What is specialty coffee, What does single origin mean, Booking questions. Linked from the nav, footer, Coffee 101 cards, the charter menu lede, and step 4 of the survey (opens in a new tab so answers are kept).
 
 ## Booking survey
 
@@ -103,7 +108,7 @@ Show only what the package needs:
 | Holiday Private Charter | | bar menu (see below) | | |
 
 - Origins: Ethiopia, El Salvador, Mexico, Colombia, Cameroon (show tasting notes)
-- Roast and keg availability: each origin comes in any of light, medium, dark, and may be on cold brew keg. The team edits this at `/admin/menu` (D1 table `origin_settings`, migration 0006, `src/menu-store.ts`); `/api/menu` serves it, and the charter copy on the landing page (`data-menu` spans), survey options, and server validation follow it. The landing page origin cards do not show roasts or kegs; clients only see the available options while ordering. `DEFAULT_AVAILABILITY` in src/catalog.ts is the fallback. Economy and First Class ask for a roast per chosen origin (stored in `bookings.origin_roasts` as JSON); origins with no roast are hidden.
+- Roast and keg availability: each origin comes in any of light, medium, dark, and may be on cold brew keg. The team edits this at `/admin/menu` (D1 table `origin_settings`, migration 0006, `src/menu-store.ts`); `/api/menu` serves it, and survey options and server validation follow it. Landing page copy never names which origins are on roast or keg; it says clients choose single origins from our curated batch. The landing page origin cards do not show roasts or kegs; clients only see the available options while ordering. `DEFAULT_AVAILABILITY` in src/catalog.ts is the fallback. Economy and First Class ask for a roast per chosen origin (stored in `bookings.origin_roasts` as JSON); origins with no roast are hidden.
 - Cold brew flavors: Black (no flavor), Cafe Da (Ethiopia), Cacao (El Salvador), Cafe de Olla (Mexico), Cacao Blanco (Nicaragua). Photo tiles from public/images/cold-brew/
 - Loaf flavors: Sweet Plantain and Banana Nut, Blueberry, Lemon, Seasonal
 - Charter bar menu (`CHARTER_DRINKS` in src/catalog.ts, photos in public/images/charter/): every charter includes hot: one medium roast and one dark roast origin; cold brew keg: 2 different origins (medium, dark, and keg choices come from the roast and keg settings above); 3 drink flavors (Cafe Da, Cafe de Olla, Cacao Blanco, Cacao, Caramelo) and 1 tea (Japan Matcha, Thailand Tea). Origins are shown as tiles with tasting notes highlighted. Picks beyond those counts are allowed as extra options at additional cost (`CHARTER_INCLUDED`, `charterExtras`); the team email flags them (no extra price set yet). Shown as photo cards with descriptions in the survey and in a "Build Your Charter Menu" section under the packages. Stored in `bookings.charter_menu` as JSON.
