@@ -48,7 +48,7 @@ export const PACKAGES: Record<PackageId, PackageDef> = {
     id: "first", name: "First Class", short: "Cold brew, hot coffee, and vegan loaf", holiday: false,
     origins: [1, 2], coldBrew: true, loafFlavors: true, setMenu: false,
     quantities: ["c96", "c25", "bottles", "loaf"], addons: ["cookies"], menuBoardIncluded: false,
-    recommendation: "Plan a 50/50 split: cold brew bottles for half your passengers, hot coffee for the other half, and a slice of vegan loaf for everyone.",
+    recommendation: "Plan a 50/50 split: cold brew bottles for half your passengers, hot coffee for the other half, and one treat per passenger (pastries in the morning, cookies in the afternoon).",
     priceHint: "Built from carafes, bottles, and loaf",
   },
   charter: {
