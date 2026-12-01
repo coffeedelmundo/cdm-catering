@@ -21,7 +21,7 @@ http.createServer((req, res) => {
       const toStr = [].concat(msg.to).join(", ");
       const base = `email-previews/${id}-${toStr.replace(/[^a-z0-9]/gi, "_").slice(0, 60)}`;
       fs.writeFileSync(base + ".html", msg.html);
-      fs.writeFileSync(base + ".txt", `From: ${msg.from}\nTo: ${toStr}\nReply-To: ${msg.reply_to}\nSubject: ${msg.subject}\n\n${msg.text}`);
+      fs.writeFileSync(base + ".txt", `From: ${msg.from}\nTo: ${toStr}\n${msg.cc ? `Cc: ${[].concat(msg.cc).join(", ")}\n` : ""}Reply-To: ${msg.reply_to}\nSubject: ${msg.subject}\n\n${msg.text}`);
       console.log("email", id, msg.subject);
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify({ id }));

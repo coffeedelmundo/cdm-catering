@@ -114,7 +114,7 @@ export async function buildQuotePdf(input: QuotePdfInput): Promise<Uint8Array> {
     for (const r of rows.filter(Boolean)) for (const l of wrap(r, reg, 10, colW)) { text(l, x, yy, 10); yy -= 13; }
     return yy;
   };
-  const left = block(M, "PREPARED FOR", [b.name, b.organization, b.email, b.phone, orgTypeLabel(b)]);
+  const left = block(M, "PREPARED FOR", [b.name, b.organization, b.email, b.ccEmails?.length ? `CC: ${b.ccEmails.join(", ")}` : "", b.phone, orgTypeLabel(b)]);
   const rightY = block(M + colW + 24, "EVENT", [
     `${longDate(b.eventDate)}${b.arrivalTime ? `, ${time12(b.arrivalTime)}` : ""}`,
     `${b.guests} guests`,

@@ -19,7 +19,7 @@ const QTY_HINTS = { c96: "$27 · serves 12", c25: "$80 · serves 40", bottles: "
 const ADDON_HINTS = { hours: "$30 per hour", favors: "$6.50 / $6.25 / $6.00 by volume", loaf: "$4.00 each", cookies: "$4.00 each", oat: "$4.50 per carton", almond: "$4.50 per carton", coconut: "$4.50 per carton" };
 
 const blank = () => ({
-  name: "", organization: "", email: "", phone: "", orgType: "business",
+  name: "", organization: "", email: "", ccEmails: "", phone: "", orgType: "business",
   eventDate: "", arrivalTime: "", guests: "", address: "", zip: "", occasion: "", budget: "",
   package: null, origins: [], originRoasts: {}, coldBrewFlavors: [], loafFlavors: [], cookieFlavors: [],
   charterMenu: { medium: "", dark: "", coldOrigins: [], coffees: [], teas: [] },
@@ -128,7 +128,7 @@ function showAreaNote() {
 
 function syncFromInputs() {
   const fd = new FormData(form);
-  for (const k of ["name", "organization", "email", "phone", "eventDate", "arrivalTime", "guests", "address", "zip", "occasion", "notes"]) {
+  for (const k of ["name", "organization", "email", "ccEmails", "phone", "eventDate", "arrivalTime", "guests", "address", "zip", "occasion", "notes"]) {
     if (fd.has(k)) state[k] = String(fd.get(k)).trim();
   }
   state.orgType = fd.get("orgType") || "business";
@@ -136,7 +136,7 @@ function syncFromInputs() {
 }
 
 function syncToInputs() {
-  for (const k of ["name", "organization", "email", "phone", "eventDate", "arrivalTime", "guests", "address", "zip", "occasion", "notes"]) {
+  for (const k of ["name", "organization", "email", "ccEmails", "phone", "eventDate", "arrivalTime", "guests", "address", "zip", "occasion", "notes"]) {
     const el = form.elements.namedItem(k);
     if (el) el.value = state[k];
   }
@@ -355,7 +355,7 @@ function renderReview() {
   }).filter(Boolean);
   const rows = [
     ["Passenger", state.name], ["Organization", state.organization || "Not provided"],
-    ["Email", state.email], ["Phone", state.phone || "Not provided"],
+    ["Email", state.email], ...(state.ccEmails ? [["CC on emails", state.ccEmails.split(/[\s,;]+/).filter(Boolean).join(", ")]] : []), ["Phone", state.phone || "Not provided"],
     ["Booking for", ORG_TYPES[state.orgType]], ["Event date", state.eventDate],
     ["Arrival", state.arrivalTime || "Not specified"], ["Guests", String(guestsNum())],
     ["Budget", budgetById(state.budget)?.label ?? "Not given"],
@@ -438,6 +438,11 @@ function validateStep(n) {
     markInvalid("name", badName); markInvalid("email", badEmail);
     if (badName) errs.push("Please enter your full name.");
     if (badEmail) errs.push("Please enter a valid email address.");
+    const ccList = state.ccEmails.split(/[\s,;]+/).filter(Boolean);
+    const badCc = ccList.filter((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e));
+    markInvalid("ccEmails", badCc.length > 0 || ccList.length > 5);
+    if (badCc.length) errs.push(`Please check the CC email${badCc.length > 1 ? "s" : ""}: ${badCc.slice(0, 3).join(", ")}.`);
+    else if (ccList.length > 5) errs.push("Please add up to 5 CC emails.");
   }
   if (n === 2) {
     const badDate = !state.eventDate || state.eventDate < todayISO();

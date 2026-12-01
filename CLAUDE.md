@@ -72,6 +72,7 @@ A six-step form with a progress bar. Black header reads "BOARDING PASS / Request
 - Full name (required)
 - Company or organization
 - Email (required, valid format)
+- CC others on emails and the invoice (optional, up to 5, comma separated): copied on the client confirmation, shown to the team and finance, printed on the PDF
 - Phone
 - Booking for: Business, Private event or home, Wedding, Nonprofit, School or university, Government agency, Service workers, Other (default Business). Nonprofit, School or university, Government agency, and Service workers apply the 10% community discount (`DISCOUNT_ORG_TYPES`) and show a confirmation line.
 

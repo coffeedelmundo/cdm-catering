@@ -47,7 +47,8 @@ function page(row: Record<string, any>, q: Quote, ref: string, t: string, approv
   const pt = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" }) + " PT";
   const info: [string, string][] = [
     ["Client", b.organization ? `${b.name}, ${b.organization}` : b.name],
-    ["Email", b.email], ["Phone", b.phone || "Not provided"], ["Booking for", orgTypeLabel(b)],
+    ["Email", b.email], ...(b.ccEmails?.length ? [["CC on emails", b.ccEmails.join(", ")] as [string, string]] : []),
+    ["Phone", b.phone || "Not provided"], ["Booking for", orgTypeLabel(b)],
     ["Event", `${longDate(b.eventDate)}, ${time12(b.arrivalTime)}`], ["Guests", String(b.guests)], ["Budget", budgetLabel(b)],
     ["Address", b.zip ? `${b.address} ${b.zip}` : b.address], ...menuRows(b),
   ];
@@ -225,13 +226,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const d = v.data;
     const est = estimate({ package: d.package, guests: d.guests, orgType: d.orgType, qty: d.qty, addons: d.addons, menuBoard: d.menuBoard });
     await env.DB.prepare(`UPDATE bookings SET
-      name = ?, organization = ?, org_type = ?, email = ?, phone = ?, event_date = ?, arrival_time = ?, address = ?, zip = ?, service_area = ?,
+      name = ?, organization = ?, org_type = ?, email = ?, cc_emails = ?, phone = ?, event_date = ?, arrival_time = ?, address = ?, zip = ?, service_area = ?,
       guests = ?, event_type = ?, budget = ?, package = ?, origins = ?, origin_roasts = ?, cold_brew_flavors = ?, loaf_flavors = ?, cookie_flavors = ?,
       charter_menu = ?, qty_c96 = ?, qty_c25 = ?, qty_bottles = ?, qty_loaf = ?, qty_packs = ?, addon_hours = ?, addon_favors = ?, addon_loaf = ?,
       addon_cookies = ?, addon_oat = ?, addon_almond = ?, addon_coconut = ?, menu_board = ?, notes = ?,
       subtotal = ?, discount = ?, delivery = ?, total_estimate = ?, details_updated_at = ?
       WHERE id = ?`).bind(
-      d.name, d.organization || null, d.orgType, d.email, d.phone || null, d.eventDate, d.arrivalTime || null, d.address, d.zip, d.serviceArea,
+      d.name, d.organization || null, d.orgType, d.email, d.ccEmails.length ? JSON.stringify(d.ccEmails) : null, d.phone || null, d.eventDate, d.arrivalTime || null, d.address, d.zip, d.serviceArea,
       d.guests, d.occasion || null, d.budget || null, d.package, JSON.stringify(d.origins),
       Object.keys(d.originRoasts).length ? JSON.stringify(d.originRoasts) : null,
       JSON.stringify(d.coldBrewFlavors), JSON.stringify(d.loafFlavors), JSON.stringify(d.cookieFlavors),

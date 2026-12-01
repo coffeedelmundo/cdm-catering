@@ -188,3 +188,17 @@ test("service area by ZIP: flag, never block", () => {
   assert.equal(serviceAreaFlag("outside"), "Outside LA County: verify location and travel");
   assert.equal(serviceAreaFlag("la"), "");
 });
+
+test("CC emails: parsed, deduped, capped, checked", async () => {
+  const { parseCcEmails } = await import("../src/validate");
+  assert.deepEqual(parseCcEmails("AP@Co.com, boss@co.com; ap@co.com  main@co.com", "main@co.com").list, ["ap@co.com", "boss@co.com"]);
+  assert.deepEqual(parseCcEmails("good@co.com, nope").bad, ["nope"]);
+  const now = new Date("2026-12-01T12:00:00-08:00");
+  const base = { name: "A", email: "a@example.org", eventDate: "2026-12-20", guests: 20, address: "1 Way", zip: "90011", package: "business", coldBrewFlavors: ["Cafe Da"], qty: { bottles: 20 } };
+  const ok = validateBooking({ ...base, ccEmails: "ap@example.org, boss@example.org" }, now);
+  assert.equal(ok.ok, true);
+  if (ok.ok) assert.deepEqual(ok.data.ccEmails, ["ap@example.org", "boss@example.org"]);
+  assert.equal(validateBooking({ ...base, ccEmails: "ap@example" }, now).ok, false, "bad CC rejected");
+  assert.equal(validateBooking({ ...base, ccEmails: "a1@x.com,a2@x.com,a3@x.com,a4@x.com,a5@x.com,a6@x.com" }, now).ok, false, "max 5");
+  assert.equal(validateBooking({ ...base }, now).ok, true, "CC is optional");
+});

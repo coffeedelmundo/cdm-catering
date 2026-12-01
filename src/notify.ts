@@ -17,7 +17,7 @@ export interface MailEnv {
 
 export async function sendViaResend(
   env: MailEnv,
-  msg: { from: string; to: string | string[]; reply_to: string; subject: string; html: string; text: string },
+  msg: { from: string; to: string | string[]; cc?: string[]; reply_to: string; subject: string; html: string; text: string },
 ): Promise<{ id: string | null; error?: string }> {
   try {
     const res = await fetch(env.RESEND_API_URL || "https://api.resend.com/emails", {
@@ -51,7 +51,7 @@ export async function resendBookingEmails(env: MailEnv, origin: string, row: Rec
   const client = clientConfirmation(ctx);
   const team = teamNotification(ctx);
   const [c, t] = await Promise.all([
-    sendViaResend(env, { from, to: overrideTo ?? b.email, reply_to: sender, ...client }),
+    sendViaResend(env, { from, to: overrideTo ?? b.email, ...(!overrideTo && b.ccEmails?.length ? { cc: b.ccEmails } : {}), reply_to: sender, ...client }),
     sendViaResend(env, { from: `CDM Bookings <${sender}>`, to: overrideTo ?? addressList(env.TEAM_INBOX, [sender]), reply_to: b.email, ...team }),
   ]);
   return { client: c, team: t };

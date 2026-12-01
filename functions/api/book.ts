@@ -53,7 +53,7 @@ async function verifyTurnstile(env: Env, token: string, ip: string | null): Prom
 
 async function sendEmail(
   env: Env,
-  msg: { from: string; to: string | string[]; reply_to: string; subject: string; html: string; text: string },
+  msg: { from: string; to: string | string[]; cc?: string[]; reply_to: string; subject: string; html: string; text: string },
 ): Promise<string | null> {
   try {
     const res = await fetch(env.RESEND_API_URL || "https://api.resend.com/emails", {
@@ -88,8 +88,8 @@ async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: str
       origins, cold_brew_flavors, loaf_flavors,
       qty_c96, qty_c25, qty_bottles, qty_loaf, qty_packs,
       addon_hours, addon_favors, addon_loaf, menu_board, notes,
-      subtotal, discount, delivery, total_estimate, budget, addon_cookies, cookie_flavors, charter_menu, origin_roasts, addon_oat, addon_almond, addon_coconut, zip, service_area
-    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      subtotal, discount, delivery, total_estimate, budget, addon_cookies, cookie_flavors, charter_menu, origin_roasts, addon_oat, addon_almond, addon_coconut, zip, service_area, cc_emails
+    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       temp, createdAt, b.sourcePage || null, b.name, b.organization || null, b.orgType, b.email, b.phone || null,
@@ -102,7 +102,7 @@ async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: str
       est.deliveryStored, est.totalLabel, b.budget || null, b.addons.cookies, JSON.stringify(b.cookieFlavors), b.charterMenu ? JSON.stringify(b.charterMenu) : null,
       Object.keys(b.originRoasts).length ? JSON.stringify(b.originRoasts) : null,
       b.addons.oat, b.addons.almond, b.addons.coconut,
-      b.zip, b.serviceArea,
+      b.zip, b.serviceArea, b.ccEmails.length ? JSON.stringify(b.ccEmails) : null,
     )
     .run();
   const id = Number(result.meta.last_row_id);
@@ -158,7 +158,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const sendAll = async () => {
     const [clientId, teamId] = await Promise.all([
-      sendEmail(env, { from, to: b.email, reply_to: sender, ...client }),
+      sendEmail(env, { from, to: b.email, ...(b.ccEmails.length ? { cc: b.ccEmails } : {}), reply_to: sender, ...client }),
       sendEmail(env, { from: teamFrom, to: addressList(env.TEAM_INBOX, [sender]), reply_to: b.email, ...team }),
     ]);
     // 6. Save Resend IDs

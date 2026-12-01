@@ -17,6 +17,7 @@ export function approvedQuote(ref: string, b: Booking, q: Quote, approvedAt: str
     ["Name", b.name],
     ["Organization", b.organization || "Not provided"],
     ["Email", b.email],
+    ...(b.ccEmails?.length ? [["CC on invoice", b.ccEmails.join(", ")] as [string, string]] : []),
     ["Phone", b.phone || "Not provided"],
     ["Booking for", orgTypeLabel(b)],
   ];

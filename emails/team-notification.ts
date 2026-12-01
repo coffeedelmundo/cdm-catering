@@ -40,6 +40,7 @@ export function teamNotification(ctx: EmailContext): { subject: string; html: st
     ["Organization", b.organization || "Not provided"],
     ["Booking for", org],
     ["Email", b.email],
+    ...(b.ccEmails?.length ? [["CC on emails", b.ccEmails.join(", ")] as [string, string]] : []),
     ["Phone", b.phone || "Not provided"],
   ];
   const itinerary: [string, string][] = [
@@ -69,7 +70,7 @@ export function teamNotification(ctx: EmailContext): { subject: string; html: st
     pill("Status: new", C.jade, C.surface),
   ].join("");
 
-  const replyHref = `mailto:${b.email}?subject=${encodeURIComponent(`Your CDM boarding pass (${ctx.ref})`)}`;
+  const replyHref = `mailto:${b.email}?${b.ccEmails?.length ? `cc=${encodeURIComponent(b.ccEmails.join(","))}&` : ""}subject=${encodeURIComponent(`Your CDM boarding pass (${ctx.ref})`)}`;
 
   const html = shell(`${b.name}, ${b.guests} guests, ${dayMonD(b.eventDate)}`, `
 <tr><td style="background:${C.black};padding:24px 32px;">

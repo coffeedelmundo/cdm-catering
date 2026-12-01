@@ -43,6 +43,7 @@ ${text("name", "Full name", b.name, "required autocomplete=off")}
 ${text("organization", "Company, organization, or host", b.organization)}
 ${text("email", "Email", b.email, 'type="email" required')}
 ${text("phone", "Phone", b.phone, 'type="tel"')}
+${text("cc", "CC on emails and invoice (comma separated)", (b.ccEmails ?? []).join(", "), 'autocomplete="off" placeholder="ap@company.com, manager@company.com"')}
 ${select("orgType", "Booking for", b.orgType, Object.entries(ORG_TYPES))}
 </div></fieldset>
 
@@ -106,7 +107,7 @@ const d=PKG[v("o_package")]||{quantities:[],addons:[]};const n=(g,k)=>Number(f.q
 const origins=c("o_origin"),originRoasts={};origins.forEach(id=>originRoasts[id]=v("o_roast_"+id));
 const qty={},addons={};["c96","c25","bottles","loaf","packs"].forEach(k=>qty[k]=d.quantities.includes(k)?n("qty",k):0);
 ["hours","favors","loaf","cookies","oat","almond","coconut"].forEach(k=>addons[k]=d.addons.includes(k)?n("addon",k):0);
-return{name:v("o_name"),organization:v("o_organization"),email:v("o_email"),phone:v("o_phone"),orgType:v("o_orgType"),
+return{name:v("o_name"),organization:v("o_organization"),email:v("o_email"),ccEmails:v("o_cc"),phone:v("o_phone"),orgType:v("o_orgType"),
 eventDate:v("o_eventDate"),arrivalTime:v("o_arrivalTime"),guests:Number(v("o_guests")),occasion:v("o_occasion"),address:v("o_address"),zip:v("o_zip"),budget:v("o_budget"),
 package:v("o_package"),origins:d.origins?origins:[],originRoasts,coldBrewFlavors:d.coldBrew?c("o_cb"):[],loafFlavors:d.loafFlavors?c("o_loaf"):[],
 cookieFlavors:addons.cookies>0?c("o_cookie"):[],charterMenu:d.setMenu?{medium:v("o_medium"),dark:v("o_dark"),coldOrigins:c("o_keg"),coffees:c("o_coffee"),teas:c("o_tea")}:null,

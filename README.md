@@ -236,3 +236,7 @@ On the quote page (Review quote on `/admin`, or the link in the team email):
 ## Quote PDFs
 
 Click **Download PDF** next to any request on `/admin`, or at the top of a quote page. The PDF is client ready: logo, quote number and date, who it is for, event details, the menu, line items, discount, delivery, and total, plus the fine print. Drafts are labeled "QUOTE (DRAFT)"; approved quotes say "QUOTE". It always shows the last saved version of the quote. Team notes and notes for finance are never included. Built with pdf-lib in `src/quote-pdf.ts`, served by `functions/quote-pdf.ts` using the same signed links as the quote page.
+
+## CC on emails
+
+Clients can add up to 5 extra emails in step 1 ("CC others on emails and the invoice"), such as their accounts payable team. They are copied on the client confirmation, listed in the team email (Reply to client copies them too), shown to finance in the approved quote email as "CC on invoice", and printed on the quote PDF. Edit the list any time in Edit order details on the quote page. Stored in `bookings.cc_emails` (migration 0011).

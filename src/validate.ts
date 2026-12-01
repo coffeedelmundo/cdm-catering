@@ -12,6 +12,8 @@ export interface Booking {
   organization: string;
   orgType: OrgType;
   email: string;
+  /** Extra people copied on client emails and the invoice (up to 5). */
+  ccEmails: string[];
   phone: string;
   eventDate: string; // YYYY-MM-DD
   arrivalTime: string; // HH:MM or ""
@@ -52,6 +54,20 @@ function pickList(v: unknown, allowed: readonly string[]): string[] {
   return [...new Set(v.filter((x): x is string => typeof x === "string" && allowed.includes(x)))];
 }
 
+export const MAX_CC = 5;
+/** Comma, semicolon, or space separated list (or an array) of extra emails to copy. */
+export function parseCcEmails(v: unknown, primary = ""): { list: string[]; bad: string[] } {
+  const raw = Array.isArray(v) ? v.map(String) : String(v ?? "").split(/[\s,;]+/);
+  const list: string[] = [], bad: string[] = [];
+  for (const item of raw) {
+    const e = item.trim().toLowerCase();
+    if (!e) continue;
+    if (!EMAIL_RE.test(e) || e.length > 200) { bad.push(item.trim()); continue; }
+    if (e !== primary && !list.includes(e)) list.push(e);
+  }
+  return { list, bad };
+}
+
 /** Today's date in Los Angeles as YYYY-MM-DD. */
 export function todayPacific(now = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
@@ -81,6 +97,9 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
 
   if (!name) errors.push("Full name is required.");
   if (!EMAIL_RE.test(email)) errors.push("A valid email is required.");
+  const cc = parseCcEmails(body.ccEmails, email);
+  for (const b of cc.bad.slice(0, 3)) errors.push(`CC email "${b.slice(0, 60)}" is not valid.`);
+  if (cc.list.length > MAX_CC) errors.push(`Add up to ${MAX_CC} CC emails.`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || Number.isNaN(Date.parse(eventDate))) {
     errors.push("Event date is required.");
   } else if (eventDate < todayPacific(now)) {
@@ -150,7 +169,7 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
   return {
     ok: true,
     data: {
-      name, email, orgType, eventDate, arrivalTime, guests, address, zip, serviceArea: (zip ? serviceArea(zip) : "") as ServiceArea, occasion,
+      name, email, ccEmails: cc.list, orgType, eventDate, arrivalTime, guests, address, zip, serviceArea: (zip ? serviceArea(zip) : "") as ServiceArea, occasion,
       budget: budgetById(body.budget) ? String(body.budget) : "",
       organization: str(body.organization, 160),
       phone: str(body.phone, 40),

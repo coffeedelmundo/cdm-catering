@@ -286,6 +286,11 @@
               <label for="f-email">Email <span class="req">required</span></label>
               <input id="f-email" name="email" type="email" autocomplete="email" required>
             </div>
+            <div class="field">
+              <label for="f-cc">CC others on emails and the invoice <span class="fine">optional</span></label>
+              <input id="f-cc" name="ccEmails" type="text" inputmode="email" autocomplete="off" placeholder="ap@company.com, manager@company.com" aria-describedby="cc-help">
+              <p class="fine" id="cc-help">Add anyone else who should get your confirmation and invoice, like your accounts payable team. Separate with commas, up to 5.</p>
+            </div>
             <div class="row-2">
               <div class="field">
                 <label for="f-name">Full name <span class="req">required</span></label>

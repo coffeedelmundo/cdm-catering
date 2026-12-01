@@ -10,7 +10,7 @@ const list = (v: unknown): string[] => {
 export function rowToBooking(r: Record<string, any>): Booking {
   return {
     name: r.name, organization: r.organization ?? "", orgType: r.org_type as OrgType,
-    email: r.email, phone: r.phone ?? "", eventDate: r.event_date, arrivalTime: r.arrival_time ?? "",
+    email: r.email, ccEmails: list(r.cc_emails), phone: r.phone ?? "", eventDate: r.event_date, arrivalTime: r.arrival_time ?? "",
     guests: Number(r.guests), address: r.address, zip: r.zip ?? "", serviceArea: (r.service_area ?? "la") as any, occasion: r.event_type ?? "", budget: r.budget ?? "",
     package: r.package as PackageId,
     origins: list(r.origins),
