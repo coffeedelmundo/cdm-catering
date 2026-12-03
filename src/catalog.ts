@@ -94,12 +94,20 @@ export function activePackages(): PackageId[] {
   return PACKAGE_ORDER.filter((id) => HOLIDAY_ENABLED || !PACKAGES[id].holiday);
 }
 
+/** Regions for grouping destinations on the landing page. Add an origin with region "asia" and the Asia group appears. */
+export const REGIONS = [
+  { id: "latin-america", name: "Latin America" },
+  { id: "africa", name: "Africa" },
+  { id: "asia", name: "Asia" },
+] as const;
+export type RegionId = (typeof REGIONS)[number]["id"];
+
 export const ORIGINS = [
-  { id: "ethiopia", name: "Ethiopia", detail: "Guji", notes: "Berries and tea" },
-  { id: "el-salvador", name: "El Salvador", detail: "Bourbon", notes: "Blackberry, grape, caramel" },
-  { id: "mexico", name: "Mexico", detail: "Catuai", notes: "Brown sugar, lime, dark chocolate" },
-  { id: "colombia", name: "Colombia", detail: "Tabi", notes: "Floral, citrus, honey" },
-  { id: "cameroon", name: "Cameroon", detail: "Longberry", notes: "Dark chocolate, spice, earthy finish" },
+  { id: "ethiopia", region: "africa", name: "Ethiopia", detail: "Guji", notes: "Berries and tea" },
+  { id: "el-salvador", region: "latin-america", name: "El Salvador", detail: "Bourbon", notes: "Blackberry, grape, caramel" },
+  { id: "mexico", region: "latin-america", name: "Mexico", detail: "Catuai", notes: "Brown sugar, lime, dark chocolate" },
+  { id: "colombia", region: "latin-america", name: "Colombia", detail: "Tabi", notes: "Floral, citrus, honey" },
+  { id: "cameroon", region: "africa", name: "Cameroon", detail: "Longberry", notes: "Dark chocolate, spice, earthy finish" },
 ] as const;
 
 export const COLD_BREW_FLAVORS = ["Black (no flavor)", "Cafe Da", "Cacao", "Cafe de Olla", "Cacao Blanco"] as const;

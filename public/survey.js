@@ -2,7 +2,7 @@
 // Pricing comes from src/pricing.ts (bundled to pricing.js by `npm run build`),
 // the same module the server uses to reprice every request.
 import {
-  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, HOT_ROASTS, charterDrinkName, charterExtras,
+  PACKAGES, activePackages, HOLIDAY_ENABLED, ORIGINS, REGIONS, COLD_BREW_FLAVORS, COLD_BREW_INFO, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, HOT_ROASTS, charterDrinkName, charterExtras,
   ROASTS, DEFAULT_AVAILABILITY, normalizeAvailability, originsWithRoast, hotOrigins, kegOrigins, kegPicksRequired, roastLabel,
   ORG_TYPES, discountEligible, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
@@ -53,13 +53,20 @@ function renderCharterMenu() {
 }
 
 function renderOriginCards() {
-  $("#origin-cards").innerHTML = ORIGINS.map((o, i) => `
-    <li class="origin">
-      <span class="origin-num">0${i + 1}</span>
-      <h3>${flag(o.id)}${esc(o.name)}</h3>
-      <p class="detail">${esc(o.detail)}</p>
-      <p class="notes">${esc(o.notes)}</p>
-    </li>`).join("");
+  // Destinations grouped by region; empty regions (like Asia, for now) are skipped.
+  $("#origin-cards").innerHTML = REGIONS.map((r) => {
+    const list = ORIGINS.filter((o) => o.region === r.id);
+    if (!list.length) return "";
+    return `<section class="region" aria-labelledby="region-${r.id}">
+      <h3 class="region-name" id="region-${r.id}">${esc(r.name)}<span class="region-count">${list.length} ${list.length === 1 ? "destination" : "destinations"}</span></h3>
+      <ul class="origins">${list.map((o) => `
+        <li class="origin">
+          <h4>${flag(o.id)}${esc(o.name)}</h4>
+          <p class="detail">${esc(o.detail)}</p>
+          <p class="notes">${esc(o.notes)}</p>
+        </li>`).join("")}</ul>
+    </section>`;
+  }).join("");
 }
 
 
