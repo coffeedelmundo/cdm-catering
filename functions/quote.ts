@@ -183,6 +183,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const from = env.FROM_EMAIL || "Fuel Your Mundo Catering <hello@fuelyourmundo.com>";
   const sender = (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
   const to = addressList(env.QUOTE_APPROVAL_TO);
+  const listNames = (a: string[]) => a.length < 3 ? a.join(" and ") : `${a.slice(0, -1).join(", ")}, and ${a[a.length - 1]}`;
   const sendMail = async (mail: { subject: string; html: string; text: string }, replyTo: string) => {
     const res = await fetch(env.RESEND_API_URL || "https://api.resend.com/emails", {
       method: "POST",
@@ -206,7 +207,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }, sender) : null;
     await env.DB.prepare("UPDATE bookings SET quote_status = 'reopened', quote_reopened_at = ? WHERE id = ?").bind(new Date().toISOString(), row.id).run();
     return json({ ok: true, message: mailed
-      ? `Reopened. Finance (${to.join(" and ")}) was emailed to hold invoicing. You can edit the quote now.`
+      ? `Reopened. Finance (${listNames(to)}) was emailed to hold invoicing. You can edit the quote now.`
       : "Reopened, but the email to finance failed. Let them know directly to hold invoicing. You can edit the quote now." });
   }
   // Private team notes: editable any time, even on an approved quote.
@@ -279,5 +280,5 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!sentId) return json({ ok: false, message: "Quote saved, but the email to finance failed. Try again in a few minutes." }, 502);
   await env.DB.prepare("UPDATE bookings SET quote_status = 'approved', quote_approved_at = ?, resend_quote_id = ?, status = CASE WHEN status = 'new' THEN 'quoted' ELSE status END WHERE id = ?")
     .bind(approvedAt, sentId, row.id).run();
-  return json({ ok: true, message: `${revised ? "Revised quote approved" : "Approved"}. The quote for ${money(totals.totalCents)} was emailed to ${to.join(" and ")}.` });
+  return json({ ok: true, message: `${revised ? "Revised quote approved" : "Approved"}. The quote for ${money(totals.totalCents)} was emailed to ${listNames(to)}.` });
 };

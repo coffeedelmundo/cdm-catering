@@ -12,7 +12,7 @@ compatibility_date = "2026-11-01"
 FROM_EMAIL = "Fuel Your Mundo Catering <hello@fuelyourmundo.com>"
 TEAM_INBOX = "hello@fuelyourmundo.com,jon@coffeedelmundo.com"
 # Approved quotes go here so finance can create the invoice.
-QUOTE_APPROVAL_TO = "jon@coffeedelmundo.com,joel@coffeedelmundo.com"
+QUOTE_APPROVAL_TO = "jon@coffeedelmundo.com,joel@coffeedelmundo.com,kim@coffeedelmundo.com"
 # Turnstile widget "CDM Catering booking" (public site key).
 TURNSTILE_SITE_KEY = "0x4AAAAAAGaEuIEtzyCsRdsw"
 
