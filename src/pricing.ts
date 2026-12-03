@@ -28,7 +28,7 @@ export const PRICES = {
   addonMilk: 450,
   /** Purified drinking water, per 24 pack. */
   water8Pack: 1200,
-  water16Pack: 3600,
+  water16Pack: 2400,
   menuBoard: 7500,
   /** Drop-off delivery: $15 when the subtotal (before discount) is under $150, free at $150 or more. */
   smallOrderDelivery: 1500,

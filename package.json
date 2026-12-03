@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/pricing.ts --bundle --format=esm --target=es2020 --outfile=public/pricing.js",
+    "build": "esbuild src/pricing.ts --bundle --format=esm --target=es2020 --outfile=public/pricing.js && node scripts/stamp-assets.mjs",
     "dev": "npm run build && wrangler pages dev",
     "db:init:local": "wrangler d1 execute cdm_catering --local --file=schema.sql",
     "db:init:remote": "wrangler d1 execute cdm_catering --remote --file=schema.sql",

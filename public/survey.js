@@ -8,7 +8,7 @@ import {
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
   startingAddons, emptyAddons, includedOatMilk, flightNeeds, serviceArea, serviceAreaNote, ZIP_RE, splitTreats, treatMixFor, TREAT_MIX_LABEL,
-} from "./pricing.js";
+} from "./pricing.js?v=1d8e7e26f4";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -16,7 +16,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const STEP_NAMES = ["Passenger", "Itinerary", "Flight", "Destination", "Upgrades", "Review and board"];
 const QTY_HINTS = { c96: "$27 · serves 12", c25: "$80 · serves 40", bottles: "", loaf: "$4.00 · steps of 6", packs: "$192 · serves 24" };
-const ADDON_HINTS = { hours: "$30 per hour", favors: "$6.50 / $6.25 / $6.00 by volume", loaf: "$4.00 each", cookies: "$4.00 each", oat: "$4.50 per carton", almond: "$4.50 per carton", coconut: "$4.50 per carton", water8: "$12 per 24 pack", water16: "$36 per 24 pack" };
+const ADDON_HINTS = { hours: "$30 per hour", favors: "$6.50 / $6.25 / $6.00 by volume", loaf: "$4.00 each", cookies: "$4.00 each", oat: "$4.50 per carton", almond: "$4.50 per carton", coconut: "$4.50 per carton", water8: "$12 per 24 pack", water16: "$24 per 24 pack" };
 
 const blank = () => ({
   name: "", organization: "", email: "", ccEmails: "", phone: "", orgType: "business",

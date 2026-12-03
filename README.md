@@ -240,3 +240,7 @@ Click **Download PDF** next to any request on `/admin`, or at the top of a quote
 ## CC on emails
 
 Clients can add up to 5 extra emails in step 1 ("CC others on emails and the invoice"), such as their accounts payable team. They are copied on the client confirmation, listed in the team email (Reply to client copies them too), shown to finance in the approved quote email as "CC on invoice", and printed on the quote PDF. Edit the list any time in Edit order details on the quote page. Stored in `bookings.cc_emails` (migration 0011).
+
+## Cache busting
+
+Cloudflare tells browsers to keep `.js` and `.css` files for 4 hours, while HTML is always rechecked. `npm run build` runs `scripts/stamp-assets.mjs`, which adds a content hash to `styles.css`, `survey.js`, and the `pricing.js` import (for example `survey.js?v=a6154509a5`). Any change gets a new URL, so visitors see it on their next page load. Always deploy with `npm run build` first.
