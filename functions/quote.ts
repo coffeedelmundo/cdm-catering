@@ -24,6 +24,7 @@ interface Env {
   FROM_EMAIL: string;
   QUOTE_SIGNING_SECRET: string;
   QUOTE_APPROVAL_TO: string;
+  QUOTE_APPROVAL_BCC?: string;
   RESEND_API_URL?: string;
 }
 
@@ -183,12 +184,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const from = env.FROM_EMAIL || "Fuel Your Mundo Catering <hello@fuelyourmundo.com>";
   const sender = (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
   const to = addressList(env.QUOTE_APPROVAL_TO);
-  const listNames = (a: string[]) => a.length < 3 ? a.join(" and ") : `${a.slice(0, -1).join(", ")}, and ${a[a.length - 1]}`;
-  const sendMail = async (mail: { subject: string; html: string; text: string }, replyTo: string) => {
+  const sendMail = async (mail: { subject: string; html: string; text: string }, replyTo: string, bcc: string[] = []) => {
     const res = await fetch(env.RESEND_API_URL || "https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: `CDM Quotes <${sender}>`, to, reply_to: replyTo, ...mail }),
+      body: JSON.stringify({ from: `CDM Quotes <${sender}>`, to, ...(bcc.length ? { bcc } : {}), reply_to: replyTo, ...mail }),
     }).catch(() => null);
     const out = res ? ((await res.json().catch(() => ({}))) as { id?: string; message?: string }) : {};
     if (!res || !res.ok || !out.id) console.error("Quote email failed", res?.status, out.message ?? out);
@@ -207,7 +207,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }, sender) : null;
     await env.DB.prepare("UPDATE bookings SET quote_status = 'reopened', quote_reopened_at = ? WHERE id = ?").bind(new Date().toISOString(), row.id).run();
     return json({ ok: true, message: mailed
-      ? `Reopened. Finance (${listNames(to)}) was emailed to hold invoicing. You can edit the quote now.`
+      ? `Reopened. Finance (${to.join(" and ")}) was emailed to hold invoicing. You can edit the quote now.`
       : "Reopened, but the email to finance failed. Let them know directly to hold invoicing. You can edit the quote now." });
   }
   // Private team notes: editable any time, even on an approved quote.
@@ -276,9 +276,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     mail.text = `REVISED QUOTE: this replaces the earlier approved quote for ${ref}.\n\n${mail.text}`;
     mail.html = mail.html.replace(/<body([^>]*)>/, `<body$1><div style="background:#fff3cd;color:#5c4300;padding:12px 16px;font-family:Arial,sans-serif;font-weight:bold;">Revised quote: this replaces the earlier approved quote for ${esc(ref)}.</div>`);
   }
-  const sentId = await sendMail(mail, b.email);
+  const sentId = await sendMail(mail, b.email, addressList(env.QUOTE_APPROVAL_BCC ?? ""));
   if (!sentId) return json({ ok: false, message: "Quote saved, but the email to finance failed. Try again in a few minutes." }, 502);
   await env.DB.prepare("UPDATE bookings SET quote_status = 'approved', quote_approved_at = ?, resend_quote_id = ?, status = CASE WHEN status = 'new' THEN 'quoted' ELSE status END WHERE id = ?")
     .bind(approvedAt, sentId, row.id).run();
-  return json({ ok: true, message: `${revised ? "Revised quote approved" : "Approved"}. The quote for ${money(totals.totalCents)} was emailed to ${listNames(to)}.` });
+  return json({ ok: true, message: `${revised ? "Revised quote approved" : "Approved"}. The quote for ${money(totals.totalCents)} was emailed to ${to.join(" and ")}.` });
 };
