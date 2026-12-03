@@ -145,6 +145,7 @@ export function estimate(input: EstimateInput): Estimate {
       add(QTY_LABELS.bottles, qty.bottles, bottleRate(qty.bottles));
       break;
     case "first":
+    case "custom":
       add(QTY_LABELS.c96, qty.c96, PRICES.c96);
       add(QTY_LABELS.c25, qty.c25, PRICES.c25);
       addIncludedOat();
@@ -234,6 +235,19 @@ export function startingQuantities(pkg: PackageId, guests: number, arrivalTime =
   return q;
 }
 
+/**
+ * What a flight asks the client to choose, given the quantities. Build Your Own only asks for
+ * destinations and roasts with hot coffee, cold brew flavors with bottles, and loaf flavors with loaf.
+ */
+export function flightNeeds(pkg: PackageId, qty: Partial<Quantities>): { origins: [number, number] | null; coldBrew: boolean; loafFlavors: boolean } {
+  const def = PACKAGES[pkg];
+  if (pkg === "custom") {
+    const hot = (qty.c96 ?? 0) + (qty.c25 ?? 0);
+    return { origins: hot > 0 ? [1, 2] : null, coldBrew: (qty.bottles ?? 0) > 0, loafFlavors: (qty.loaf ?? 0) > 0 };
+  }
+  return { origins: def.origins, coldBrew: def.coldBrew, loafFlavors: def.loafFlavors && (pkg !== "first" || (qty.loaf ?? 0) > 0) };
+}
+
 /** Starting add-ons when a package is picked: First Class gets its cookie share of one treat per guest. */
 export function startingAddons(pkg: PackageId, guests: number, arrivalTime = ""): Addons {
   const a: Addons = emptyAddons();
@@ -259,6 +273,7 @@ const STEP_DOWN: Record<PackageId, PackageId[]> = {
   first: ["first", "business", "economy"],
   business: ["business", "economy"],
   economy: ["economy"],
+  custom: ["custom"],
   h3: ["h3", "h2", "h1", "economy"],
   h2: ["h2", "h1", "economy"],
   h1: ["h1", "economy"],

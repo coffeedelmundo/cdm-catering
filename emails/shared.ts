@@ -84,7 +84,7 @@ export function orgTypeLabel(b: Booking): string {
 export function menuRows(b: Booking): [string, string][] {
   const def = PACKAGES[b.package];
   const rows: [string, string][] = [["Package", def.name]];
-  if (def.origins) rows.push(["Destinations", destinationsText(b)]);
+  if (def.origins && (b.package !== "custom" || b.origins.length)) rows.push(["Destinations", destinationsText(b)]);
   if (def.setMenu && b.charterMenu) {
     const cm = b.charterMenu;
     rows.push(["Hot, medium roast", originLabel(cm.medium)]);
@@ -95,8 +95,8 @@ export function menuRows(b: Booking): [string, string][] {
     const extra = charterExtras(cm);
     if (extra) rows.push(["Extra menu options", `${extra} beyond the included menu (additional cost, priced at confirmation)`]);
   }
-  if (def.coldBrew) rows.push(["Cold brew flavors", b.coldBrewFlavors.join(", ")]);
-  if (def.loafFlavors) rows.push(["Loaf flavors", b.loafFlavors.join(", ")]);
+  if (def.coldBrew && (b.package !== "custom" || b.coldBrewFlavors.length)) rows.push(["Cold brew flavors", b.coldBrewFlavors.join(", ")]);
+  if (def.loafFlavors && (b.package !== "custom" || b.loafFlavors.length)) rows.push(["Loaf flavors", b.loafFlavors.join(", ")]);
   for (const k of def.quantities) if (b.qty[k]) rows.push([QTY_LABELS[k], String(b.qty[k])]);
   for (const k of def.addons) if (b.addons[k]) rows.push([ADDON_LABELS[k], String(b.addons[k])]);
   if (b.addons.cookies && b.cookieFlavors?.length) rows.push(["Cookie flavors", b.cookieFlavors.join(", ")]);

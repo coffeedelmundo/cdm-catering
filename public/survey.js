@@ -7,7 +7,7 @@ import {
   ORG_TYPES, discountEligible, OCCASIONS, QTY_LABELS, ADDON_LABELS, HOTLINE, PRICES,
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
-  startingAddons, emptyAddons, includedOatMilk, serviceArea, serviceAreaNote, ZIP_RE, splitTreats, treatMixFor, TREAT_MIX_LABEL,
+  startingAddons, emptyAddons, includedOatMilk, flightNeeds, serviceArea, serviceAreaNote, ZIP_RE, splitTreats, treatMixFor, TREAT_MIX_LABEL,
 } from "./pricing.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -186,8 +186,8 @@ function renderPackages() {
       <span class="pick-name">${esc(p.name)}</span>
       <span class="pick-short">${esc(p.short)}</span>
       <span class="pick-price">${esc(p.priceHint)}</span>
-      <span class="pick-est">About ${esc(totalText(est))} for ${g} guests</span>
-      ${showFit ? `<span class="pick-fit ${fits ? "yes" : "no"}">${fits ? "Within budget" : "Over budget"}</span>` : ""}
+      ${id === "custom" ? `<span class="pick-est">Choose each item and quantity yourself</span>` : `<span class="pick-est">About ${esc(totalText(est))} for ${g} guests</span>
+      ${showFit ? `<span class="pick-fit ${fits ? "yes" : "no"}">${fits ? "Within budget" : "Over budget"}</span>` : ""}`}
     </button>`;
   }).join("");
 }
@@ -275,9 +275,15 @@ function renderDestination() {
   const p = PACKAGES[state.package];
   let html = `<div class="callout"><strong>Our recommendation:</strong> ${esc(p.recommendation)}</div>`;
   if (p.coldBrew || p.setMenu) html += `<p class="learn-line">New to cold brew? <a href="/faq#cold-brew" target="_blank" rel="noopener">Learn what makes it different</a> (opens in a new tab, your answers stay here).</p>`;
+  const custom = state.package === "custom";
+  const qtyHtml = p.quantities.length ? `<fieldset class="field"><legend>${custom ? "Build your order: choose any items" : "Quantities"}</legend>` + p.quantities.map((k) => {
+    const hint = k === "bottles" ? "$6.50 / $6.25 / $6.00 by volume" : QTY_HINTS[k];
+    return k === "loaf" ? stepper("qty", k, QTY_LABELS[k], hint, state.qty[k], 6, 0) : stepper("qty", k, QTY_LABELS[k], hint, state.qty[k]);
+  }).join("") + (custom ? `<p class="fine">Cookies, plant milk, and water are on the next step.</p>` : "") + `</fieldset>` : "";
+  if (custom) html += qtyHtml;
   if (p.origins) {
     const [min, max] = p.origins;
-    html += `<fieldset class="field"><legend>${min === max ? `Choose exactly ${max} destinations` : `Choose up to ${max} destinations`}</legend>${checkboxGroup("origins", originsIn(hotOrigins(availability)), state.origins, max)}</fieldset>`;
+    html += `<fieldset class="field"><legend>${custom ? `Hot coffee destinations: choose up to ${max} if you order carafes` : min === max ? `Choose exactly ${max} destinations` : `Choose up to ${max} destinations`}</legend>${checkboxGroup("origins", originsIn(hotOrigins(availability)), state.origins, max)}</fieldset>`;
     if (state.origins.length) html += `<fieldset class="field"><legend>Choose your roast</legend>${state.origins.map((id) => {
       const o = ORIGINS.find((x) => x.id === id);
       return `<div class="roast-row"><span class="roast-origin">${flag(o.id)}${esc(o.name)}</span><div class="chips">${availability[id].roasts.map((r) =>
@@ -285,13 +291,10 @@ function renderDestination() {
     }).join("")}</fieldset>`;
   }
   if (p.setMenu) html += charterMenuFields();
-  if (p.coldBrew) html += `<fieldset class="field"><legend>Cold brew flavors</legend>${coldBrewTiles(state.coldBrewFlavors)}</fieldset>`;
-  if (p.loafFlavors) html += `<fieldset class="field"><legend>Loaf flavors</legend>${checkboxGroup("loafFlavors", LOAF_FLAVORS, state.loafFlavors)}</fieldset>`;
-  if (p.quantities.length) {
-    html += `<fieldset class="field"><legend>Quantities</legend>` + p.quantities.map((k) => {
-      const hint = k === "bottles" ? "$6.50 / $6.25 / $6.00 by volume" : QTY_HINTS[k];
-      return k === "loaf" ? stepper("qty", k, QTY_LABELS[k], hint, state.qty[k], 6, 0) : stepper("qty", k, QTY_LABELS[k], hint, state.qty[k]);
-    }).join("") + `</fieldset>`;
+  if (p.coldBrew) html += `<fieldset class="field"><legend>Cold brew flavors${custom ? " (if you order bottles)" : ""}</legend>${coldBrewTiles(state.coldBrewFlavors)}</fieldset>`;
+  if (p.loafFlavors) html += `<fieldset class="field"><legend>Loaf flavors${custom ? " (if you order loaf)" : ""}</legend>${checkboxGroup("loafFlavors", LOAF_FLAVORS, state.loafFlavors)}</fieldset>`;
+  if (qtyHtml && !custom) {
+    html += qtyHtml;
   } else if (state.package === "h2") {
     html += `<p class="fine">One cold brew and one pastry for each of your ${guestsNum()} guests.</p>`;
   }
@@ -308,7 +311,7 @@ function treatSuggestion() {
   if (state.package === "first") {
     return `<div class="callout"><strong>Treats for a ${esc(state.arrivalTime)} arrival:</strong> ${esc(t)}, so your First Class order includes ${state.qty.loaf} vegan loaf slices and ${state.addons.cookies} cookies. Adjust the cookie count below if you like.</div>`;
   }
-  if (state.package === "h1" || state.package === "h2") return ""; // pastries already included
+  if (state.package === "h1" || state.package === "h2" || state.package === "custom") return ""; // pastries already included, or picked item by item
   const split = splitTreats(g, state.arrivalTime);
   const canLoaf = p.addons.includes("loaf");
   if (split.loaf > 0 && !canLoaf) return ""; // this flight has no pastry add-on
@@ -361,7 +364,8 @@ function renderReview() {
     ["Budget", budgetById(state.budget)?.label ?? "Not given"],
     ["Occasion", state.occasion || "Not specified"], ["Flight", p.name],
   ];
-  if (p.origins) rows.push(["Destinations", originNames.join(", ")]);
+  const needs = flightNeeds(state.package, state.qty);
+  if (needs.origins) rows.push(["Destinations", originNames.join(", ")]);
   if (p.setMenu) {
     const cm = state.charterMenu;
     const o = (id) => ORIGINS.find((x) => x.id === id)?.name ?? "";
@@ -372,8 +376,8 @@ function renderReview() {
     const extra = charterExtras(cm);
     if (extra) rows.push(["Extra menu options", `${extra} (additional cost, priced on your boarding pass)`]);
   }
-  if (p.coldBrew) rows.push(["Cold brew flavors", state.coldBrewFlavors.join(", ")]);
-  if (p.loafFlavors) rows.push(["Loaf flavors", state.loafFlavors.join(", ") || "None"]);
+  if (needs.coldBrew || (p.coldBrew && state.package !== "custom")) rows.push(["Cold brew flavors", state.coldBrewFlavors.join(", ")]);
+  if (needs.loafFlavors || (p.loafFlavors && state.package !== "custom")) rows.push(["Loaf flavors", state.loafFlavors.join(", ") || "None"]);
   if (state.addons.cookies > 0) rows.push(["Cookies", `${state.addons.cookies}: ${state.cookieFlavors.join(", ")}`]);
   const wide = [["Address", `${state.address} ${state.zip}`.trim()]];
   if (state.notes) wide.push(["Notes for your flight crew", state.notes]);
@@ -466,8 +470,9 @@ function validateStep(n) {
       if (cm.coffees.length < CHARTER_INCLUDED.coffees) errs.push(`Choose ${CHARTER_INCLUDED.coffees} drink flavors.`);
       if (cm.teas.length < CHARTER_INCLUDED.teas) errs.push("Choose a tea.");
     }
-    if (p.origins) {
-      const [min, max] = p.origins;
+    const needs = flightNeeds(state.package, state.qty);
+    if (needs.origins) {
+      const [min, max] = needs.origins;
       if (state.origins.length < min || state.origins.length > max) {
         errs.push(min === max ? `Please choose exactly ${max} destinations.` : `Please choose ${min} or ${max} destinations.`);
       }
@@ -475,8 +480,8 @@ function validateStep(n) {
         if (!state.originRoasts[id]) errs.push(`Choose a roast for ${ORIGINS.find((o) => o.id === id)?.name}.`);
       }
     }
-    if (p.coldBrew && !state.coldBrewFlavors.length) errs.push("Please choose at least one cold brew flavor.");
-    if (p.loafFlavors && !state.loafFlavors.length && (state.package !== "first" || state.qty.loaf > 0)) errs.push("Please choose at least one loaf flavor.");
+    if (needs.coldBrew && !state.coldBrewFlavors.length) errs.push("Please choose at least one cold brew flavor.");
+    if (needs.loafFlavors && !state.loafFlavors.length) errs.push("Please choose at least one loaf flavor.");
     const q = state.qty;
     if (state.package === "economy" && q.c96 + q.c25 < 1) errs.push("Add at least one carafe.");
     if (state.package === "business" && q.bottles < 1) errs.push("Add at least one bottle.");
@@ -484,6 +489,9 @@ function validateStep(n) {
     if (state.package === "h1" && q.packs < 1) errs.push("Add at least one holiday package.");
   }
   if (n === 5 && state.addons.cookies > 0 && !state.cookieFlavors.length) errs.push("Please choose at least one cookie flavor.");
+  if (n === 5 && state.package === "custom" && Object.values(state.qty).every((v) => !v) && Object.values(state.addons).every((v) => !v) && !state.menuBoard) {
+    errs.push("Your Build Your Own order is empty. Go back to add carafes, bottles, or loaf, or add cookies, plant milk, or water here.");
+  }
   if (n === 6 && !turnstileToken) errs.push("Please complete the security check above.");
   showErrors(errs);
   return errs.length === 0;

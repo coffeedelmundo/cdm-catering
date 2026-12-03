@@ -7,7 +7,7 @@ export const HOLIDAY_ENABLED = true;
 export const HOTLINE = "(323) 366-4005";
 export const HOTLINE_TEL = "+13233664005";
 
-export type PackageId = "economy" | "business" | "first" | "charter" | "h1" | "h2" | "h3";
+export type PackageId = "economy" | "business" | "first" | "charter" | "custom" | "h1" | "h2" | "h3";
 export type OrgType = "business" | "private" | "wedding" | "nonprofit" | "school" | "government" | "service" | "other";
 export type QtyKey = "c96" | "c25" | "bottles" | "loaf" | "packs";
 export type AddonKey = "hours" | "favors" | "loaf" | "cookies" | "oat" | "almond" | "coconut" | "water8" | "water16";
@@ -58,6 +58,13 @@ export const PACKAGES: Record<PackageId, PackageDef> = {
     recommendation: "Best for 75 or more passengers. Our flight attendants run the bar so your team can enjoy the event.",
     priceHint: "$7 per guest (75 min) + $250 service",
   },
+  custom: {
+    id: "custom", name: "Build Your Own", short: "A la carte: pick any items", holiday: false,
+    origins: [0, 2], coldBrew: true, loafFlavors: true, setMenu: false,
+    quantities: ["c96", "c25", "bottles", "loaf"], addons: ["cookies", "oat", "almond", "coconut", "water8", "water16"], menuBoardIncluded: false,
+    recommendation: "Pick exactly what you need from our menu: hot coffee carafes, bottled cold brew, vegan loaf, cookies, plant milk, and water. Each item is priced on its own.",
+    priceHint: "Priced per item",
+  },
   h1: {
     id: "h1", name: "Holiday Hot Coffee and Pastries", short: "Serves 24 per package", holiday: true,
     origins: null, coldBrew: false, loafFlavors: true, setMenu: false,
@@ -81,7 +88,7 @@ export const PACKAGES: Record<PackageId, PackageDef> = {
   },
 };
 
-export const PACKAGE_ORDER: PackageId[] = ["economy", "business", "first", "charter", "h1", "h2", "h3"];
+export const PACKAGE_ORDER: PackageId[] = ["economy", "business", "first", "charter", "custom", "h1", "h2", "h3"];
 
 export function activePackages(): PackageId[] {
   return PACKAGE_ORDER.filter((id) => HOLIDAY_ENABLED || !PACKAGES[id].holiday);

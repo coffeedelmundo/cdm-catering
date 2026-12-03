@@ -4,7 +4,7 @@ import {
   PACKAGES, ORIGINS, COLD_BREW_FLAVORS, LOAF_FLAVORS, COOKIE_FLAVORS, CHARTER_DRINKS, CHARTER_INCLUDED, type CharterMenu, DEFAULT_AVAILABILITY, originsWithRoast, hotOrigins, kegOrigins, kegPicksRequired, type Availability, type Roast, OCCASIONS, ORG_TYPES, HOLIDAY_ENABLED, budgetById,
   type PackageId, type OrgType,
 } from "./catalog";
-import { normalize, type Quantities, type Addons } from "./pricing";
+import { normalize, flightNeeds, type Quantities, type Addons } from "./pricing";
 import { ZIP_RE, serviceArea, type ServiceArea } from "./service-area";
 
 export interface Booking {
@@ -116,10 +116,16 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
     return { ok: false, errors };
   }
 
-  const origins = def.origins ? pickList(body.origins, hotOrigins(av)) : [];
+  const { qty, addons, menuBoard } = normalize({
+    package: pkg, guests, orgType, qty: body.qty ?? {}, addons: body.addons ?? {}, menuBoard: body.menuBoard,
+  });
+  // What this order asks for, given its quantities (Build Your Own only asks for what it includes).
+  const needs = flightNeeds(pkg, qty);
+
+  const origins = needs.origins ? pickList(body.origins, hotOrigins(av)) : [];
   const originRoasts: Record<string, Roast> = {};
-  if (def.origins) {
-    const [min, max] = def.origins;
+  if (needs.origins) {
+    const [min, max] = needs.origins;
     if (origins.length < min || origins.length > max) {
       soft(min === max ? `Choose exactly ${min} destinations.` : `Choose ${min} to ${max} destinations.`);
     }
@@ -130,15 +136,13 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
       else soft(`Choose a roast for ${ORIGINS.find((o) => o.id === id)?.name ?? id}.`);
     }
   }
-  const coldBrewFlavors = def.coldBrew ? pickList(body.coldBrewFlavors, COLD_BREW_FLAVORS) : [];
-  if (def.coldBrew && coldBrewFlavors.length === 0) soft("Choose at least one cold brew flavor.");
-  const loafFlavors = def.loafFlavors ? pickList(body.loafFlavors, LOAF_FLAVORS) : [];
-
-  const { qty, addons, menuBoard } = normalize({
-    package: pkg, guests, orgType, qty: body.qty ?? {}, addons: body.addons ?? {}, menuBoard: body.menuBoard,
-  });
+  const keepCold = pkg === "custom" ? needs.coldBrew : def.coldBrew;
+  const coldBrewFlavors = keepCold ? pickList(body.coldBrewFlavors, COLD_BREW_FLAVORS) : [];
+  if (needs.coldBrew && coldBrewFlavors.length === 0) soft("Choose at least one cold brew flavor.");
+  const keepLoaf = pkg === "custom" ? needs.loafFlavors : def.loafFlavors;
+  const loafFlavors = keepLoaf ? pickList(body.loafFlavors, LOAF_FLAVORS) : [];
   // First Class can skip loaf entirely (all cookies); then no loaf flavor is needed.
-  if (def.loafFlavors && loafFlavors.length === 0 && (pkg !== "first" || qty.loaf > 0)) soft("Choose at least one loaf flavor.");
+  if (needs.loafFlavors && loafFlavors.length === 0) soft("Choose at least one loaf flavor.");
   const cookieFlavors = addons.cookies > 0 ? pickList(body.cookieFlavors, COOKIE_FLAVORS) : [];
   if (addons.cookies > 0 && cookieFlavors.length === 0) soft("Choose at least one cookie flavor.");
   let charterMenu: CharterMenu | null = null;
@@ -164,6 +168,7 @@ export function validateBooking(body: any, now = new Date(), av: Availability = 
   if (pkg === "business" && qty.bottles < 1) soft("Add at least one bottle.");
   if (pkg === "first" && qty.c96 + qty.c25 + qty.bottles < 1) soft("Add at least one carafe or bottle.");
   if (pkg === "h1" && qty.packs < 1) soft("Add at least one holiday package.");
+  if (pkg === "custom" && Object.values(qty).every((n) => !n) && Object.values(addons).every((n) => !n) && !menuBoard) soft("Add at least one item to your order.");
 
   if (errors.length) return { ok: false, errors };
   return {

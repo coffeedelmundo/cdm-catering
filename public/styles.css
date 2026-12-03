@@ -143,6 +143,9 @@ p { margin: 0 0 12px; }
 .faq-cta p { color: #cfcfd4; margin: 0 0 16px; }
 .pkg-featured { border: 3px solid var(--gold); box-shadow: 0 12px 32px rgba(0, 0, 0, .14); }
 .charter-row { margin-top: 20px; }
+.custom-row { margin-top: 20px; }
+.pkg-custom { border: 1.5px dashed var(--jade); }
+.pkg-custom .btn { margin-top: 12px; }
 .pkg-wide { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
 .pkg-col { display: flex; flex-direction: column; }
 .pkg-premium { background: var(--black); color: var(--white); border-color: var(--black); }

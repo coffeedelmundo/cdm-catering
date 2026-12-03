@@ -209,3 +209,21 @@ test("purified water: $12 per 24 pack of 8 oz, $36 per 24 pack of 16.8 oz, on ev
   const c = estimate({ package: "charter", guests: 75, orgType: "business", qty: {}, addons: { water16: 2 }, menuBoard: false });
   assert.equal(c.subtotalCents, 77500 + 7200, "charters can add water too");
 });
+
+test("Build Your Own: a la carte pricing and only what the order needs", async () => {
+  const { flightNeeds } = await import("../src/pricing");
+  const e = estimate({ package: "custom", guests: 70, orgType: "business", qty: { c25: 1, bottles: 30 }, addons: {}, menuBoard: false });
+  assert.equal(e.subtotalCents, 8000 + 30 * 650, "1 dispenser + 30 bottles");
+  assert.equal(e.lines.find((l) => l.included)?.qty, 1, "free oat milk with the dispenser");
+  assert.equal(e.deliveryStored, "Free");
+  assert.deepEqual(flightNeeds("custom", { c25: 1, bottles: 30 }), { origins: [1, 2], coldBrew: true, loafFlavors: false });
+  assert.deepEqual(flightNeeds("custom", { bottles: 30 }), { origins: null, coldBrew: true, loafFlavors: false });
+  const now = new Date("2026-12-03T12:00:00-08:00");
+  const base = { name: "A", email: "a@example.org", eventDate: "2026-12-20", guests: 70, address: "1 Way", zip: "90011", package: "custom" };
+  assert.equal(validateBooking({ ...base, qty: { c25: 1, bottles: 30 }, coldBrewFlavors: ["Cacao"] }, now).ok, false, "hot coffee needs a destination");
+  const ok = validateBooking({ ...base, qty: { c25: 1, bottles: 30 }, coldBrewFlavors: ["Cacao"], origins: ["mexico"], originRoasts: { mexico: "dark" }, loafFlavors: ["Lemon"] }, now);
+  assert.equal(ok.ok, true);
+  if (ok.ok) assert.deepEqual(ok.data.loafFlavors, [], "loaf flavors dropped when no loaf is ordered");
+  assert.equal(validateBooking({ ...base, qty: {} }, now).ok, false, "empty order rejected");
+  assert.equal(validateBooking({ ...base, qty: {}, addons: { water16: 2 } }, now).ok, true, "water only is fine");
+});

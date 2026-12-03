@@ -52,7 +52,7 @@ cdm-catering/
 3. **Intro:** removed from the landing page; the three handover paragraphs live on the FAQ page under "Who we are" (bold phrases in jade).
 5b. **Coffee 101 (after the packages and charter menu):** "FLIGHT SCHOOL" divider, two teaser cards (What is cold brew? Why 100% dairy free?) linking to `/faq` anchors, plus a "Read the full FAQ" button.
 4. **Choose Your Destination (`#destinations`):** heading, description, five origin cards (Ethiopia/Guji, El Salvador/Bourbon, Mexico/Catuai, Colombia/Tabi, Cameroon/Longberry) with tasting notes.
-5. **Catering packages (`#flights`):** ticket-tear divider, then Economy, Business Class, and First Class in a row of three (First Class is the featured "Most popular" card: gold border, gold tag, gold button), with Private Charter on its own full width row below. Each has tag, name, subtitle, description, recommendation callout, what's included, pricing, fine print, and a "Book" button to `#book`. Private Charter is the premium card: black background with gold tag and gold button.
+5. **Catering packages (`#flights`):** ticket-tear divider, then Economy, Business Class, and First Class in a row of three (First Class is the featured "Most popular" card: gold border, gold tag, gold button), then a full width Build Your Own (a la carte) card with its price list and a button that preselects the `custom` flight, with Private Charter on its own full width row below. Each has tag, name, subtitle, description, recommendation callout, what's included, pricing, fine print, and a "Book" button to `#book`. Private Charter is the premium card: black background with gold tag and gold button.
 6. **Holiday specials (`#holiday`):** "LIMITED TIME" divider, red holiday banner ("Book before December 15 for priority scheduling"), three red-bordered cards. This section is seasonal; make it easy to remove (one block, or a config flag).
 7. **Add-ons:** "UPGRADE YOUR FLIGHT" two-column price list.
 8. **Book (`#book`, white band):** "HOW TO BOOK" heading, three steps (Request, Choose, Confirm), then a two-column row: the survey (wide column) and a sidebar with the VoiceFly hotline card, the community discount card, and a "Before you board" policy list.
@@ -86,7 +86,7 @@ A six-step form with a progress bar. Black header reads "BOARDING PASS / Request
 - Fine print: "48-hour minimum notice. 7-day notice for orders exceeding current inventory."
 
 ### Step 3: Flight
-Seven package cards. Mark one "Recommended":
+Eight package cards (seven plus Build Your Own). Mark one "Recommended":
 - Holiday party: 75+ guests → Holiday Private Charter; 25+ → Holiday Cold Brew and Pastry; else Holiday Hot Coffee and Pastries
 - Otherwise: 75+ → Private Charter; 25+ → First Class; else Economy
 
@@ -105,6 +105,7 @@ Show only what the package needs:
 | Business | | yes | | bottles |
 | First Class | up to 2 (min 1) | yes | yes | 96 oz, 2.5 gal, bottles, loaf |
 | Private Charter | | bar menu (see below) | | |
+| Build Your Own (`custom`) | up to 2 if carafes | if bottles | if loaf | 96 oz, 2.5 gal, bottles, loaf |
 | Holiday Hot Coffee and Pastries | | | yes | packages |
 | Holiday Cold Brew and Pastry | | yes | yes | (per guest) |
 | Holiday Private Charter | | bar menu (see below) | | |
@@ -145,6 +146,7 @@ Put these in `src/pricing.ts` and use the same module in the browser and the fun
 | Business | bottles: 1 to 50 at $6.50, 51 to 200 at $6.25, 201+ at $6.00 (whole order at one rate) | $15 under $150, else free |
 | First Class | 96 oz $27, 2.5 gal $80, bottles at the same tiers as Business, loaf $4.00 | $15 under $150, else free |
 | Private Charter | max(guests, 75) × $7.00 + $250 service fee. 200+ guests = "Custom quote" | Included |
+| Build Your Own | each item at its own price: 96 oz $27, 2.5 gal $80, bottles at Business tiers, loaf $4.00, plus any add-ons (cookies, milk, water); free oat milk with carafes | $15 under $150, else free |
 | Holiday Hot Coffee and Pastries | $192 per package (serves 24) | $15 under $150, else free |
 | Holiday Cold Brew and Pastry | $10 × guests | $15 under $150, else free |
 | Holiday Private Charter | same as Private Charter | Included |
