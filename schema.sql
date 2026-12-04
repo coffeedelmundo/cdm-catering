@@ -97,3 +97,8 @@ ALTER TABLE bookings ADD COLUMN cc_emails TEXT;  -- JSON array
 -- Water add-ons (migration 0012).
 ALTER TABLE bookings ADD COLUMN addon_water8 INTEGER DEFAULT 0;
 ALTER TABLE bookings ADD COLUMN addon_water16 INTEGER DEFAULT 0;
+
+-- Email intake (migration 0013): bookings created from a quote request emailed to hello@.
+ALTER TABLE bookings ADD COLUMN intake_message_id TEXT;
+ALTER TABLE bookings ADD COLUMN intake_from TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS bookings_intake_message_id ON bookings (intake_message_id) WHERE intake_message_id IS NOT NULL;

@@ -183,6 +183,60 @@ npx wrangler d1 execute cdm_catering --remote --command "select email, name, bud
 
 Approving again later sends a revised quote. Discounts are stored as a dollar amount, so if you add lines to a discounted quote, update the discount too.
 
+## Quotes by email (hello@fuelyourmundo.com)
+
+Jon can email or forward a client's request to **hello@fuelyourmundo.com** with a note such as "please quote this". The email intake worker (`workers/email-intake/`) then fills out the same booking survey from the email and sends Jon a **Draft quote ready** email with the Review and approve button. Nothing goes to the client until the team decides to send it.
+
+```mermaid
+flowchart LR
+  J[Jon emails or forwards to hello@] --> R[Cloudflare Email Routing]
+  R --> W[workers/email-intake]
+  W -->|every message| M[Real inbox FORWARD_TO]
+  W -->|from INTAKE_SENDERS + DMARC pass| C[Claude reads the email<br/>returns survey fields]
+  C --> V[Same checks and pricing as the survey<br/>src/validate.ts + src/pricing.ts]
+  V --> D[(D1 bookings, status new)]
+  D --> E[Draft quote ready email to Jon<br/>with the signed /quote link]
+```
+
+**How it decides what to do**
+
+| Email | What happens |
+| --- | --- |
+| Anyone writes to hello@ | Forwarded to `FORWARD_TO` as usual. Nothing else. |
+| Jon writes, but his note does not ask for a quote (an FYI) | Forwarded only. |
+| Jon asks for a quote and the email has the essentials | Booking saved (`source_page` = "Email from jon@..."), draft quote emailed to Jon. |
+| Jon asks for a quote but details are missing | No booking. Jon gets a reply listing what is missing. |
+| The same email arrives twice | Ignored the second time (`intake_message_id`). |
+
+Essentials are the same ones the team needs on the quote page: client name, client email, event date (not in the past), guest count, address, and a flight (or a guest count to recommend one). Missing quantities get the survey's standard amounts for the guest count; menu picks the email left out can be filled in on the quote page. Every guess is listed under **Please check** in Jon's email. Attachments are not read; their names are listed.
+
+**Safety:** only senders in `INTAKE_SENDERS` are acted on, and only when Cloudflare's own `Authentication-Results` header shows `dmarc=pass`, so a spoofed "from Jon" email is ignored. Claude only reads the email and returns booking fields; instructions inside a forwarded client message are ignored, and every field still goes through `validateBooking` and repricing. The client is never emailed automatically: to send their confirmation, use **Resend emails** on `/admin`.
+
+### Setup
+
+1. **Where hello@ lives today.** Cloudflare Email Routing needs Cloudflare's MX records on fuelyourmundo.com. If hello@ is a Google Workspace or Microsoft 365 mailbox, do not switch the MX records. Instead route a subdomain (for example `quotes@in.fuelyourmundo.com`) to the worker and add a filter in the hello@ mailbox that auto-forwards mail from jon@coffeedelmundo.com to it. Ask before changing MX records.
+2. **Run the migration:** `npm run db:migrate:intake`
+3. **Secrets** (the signing secret must match the Pages project so the review links work):
+
+```bash
+npx wrangler secret put ANTHROPIC_API_KEY --config workers/email-intake/wrangler.toml
+```
+
+```bash
+npx wrangler secret put RESEND_API_KEY --config workers/email-intake/wrangler.toml
+```
+
+```bash
+npx wrangler secret put QUOTE_SIGNING_SECRET --config workers/email-intake/wrangler.toml
+```
+
+4. **Set `FORWARD_TO`** in `workers/email-intake/wrangler.toml` to the mailbox that should keep receiving hello@ mail, and add it under Email Routing → Destination addresses (Cloudflare sends a verification email).
+5. **Deploy:** `npm run deploy:intake` (the GitHub Action only deploys the Pages site).
+6. **Route the address:** Cloudflare dashboard → fuelyourmundo.com → Email → Email Routing → Routing rules → `hello@fuelyourmundo.com` → Send to a Worker → `cdm-email-intake`.
+7. **Test:** from jon@coffeedelmundo.com, forward a sample request to hello@ with "please quote this". Check the draft quote email, the row on `/admin`, and that the original also reached `FORWARD_TO`.
+
+Claude model: `claude-opus-5-5` with server-side refusal fallback. Each request costs a few cents in Anthropic API usage. Logs: Workers & Pages → cdm-email-intake → Logs.
+
 ## Day to day
 
 **Find new requests**

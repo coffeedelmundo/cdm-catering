@@ -1,0 +1,30 @@
+# Email intake worker: reads mail sent to hello@fuelyourmundo.com (via Cloudflare Email Routing),
+# forwards every message to the real inbox, and turns quote requests from INTAKE_SENDERS into
+# draft bookings. Setup steps: README.md, "Quotes by email".
+#
+# Secrets (never in this file):
+#   npx wrangler secret put ANTHROPIC_API_KEY    --config workers/email-intake/wrangler.toml
+#   npx wrangler secret put RESEND_API_KEY       --config workers/email-intake/wrangler.toml
+#   npx wrangler secret put QUOTE_SIGNING_SECRET --config workers/email-intake/wrangler.toml  (same value as the Pages project)
+name = "cdm-email-intake"
+main = "index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+FROM_EMAIL = "Fuel Your Mundo Catering <hello@fuelyourmundo.com>"
+TEAM_INBOX = "hello@fuelyourmundo.com,jon@coffeedelmundo.com"
+# Who may ask for a quote by email. Comma separated.
+INTAKE_SENDERS = "jon@coffeedelmundo.com"
+# Where every message to hello@ is passed on (must be a verified Email Routing destination).
+# Fill in before routing hello@ to this worker, or mail to hello@ will not reach a person.
+FORWARD_TO = ""
+SITE_ORIGIN = "https://fuelyourmundo.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cdm_catering"
+database_id = "fb854a52-4131-4326-a59b-a3f8e42e4734"
+
+[observability]
+enabled = true

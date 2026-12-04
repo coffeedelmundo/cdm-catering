@@ -10,6 +10,7 @@ import { clientConfirmation } from "../../emails/client-confirmation";
 import { teamNotification } from "../../emails/team-notification";
 import type { EmailContext } from "../../emails/shared";
 import { signRef, addressList } from "../../src/sign";
+import { insertBooking } from "../../src/booking-store";
 
 interface Env {
   DB: D1Database;
@@ -79,39 +80,6 @@ function bareAddress(from: string): string {
   return (m ? m[1] : from).trim();
 }
 
-async function insertBooking(env: Env, b: Booking, est: Estimate, createdAt: string): Promise<{ id: number; ref: string }> {
-  const temp = "pending-" + crypto.randomUUID();
-  const result = await env.DB.prepare(
-    `INSERT INTO bookings (
-      ref, created_at, status, source_page, name, organization, org_type, email, phone,
-      event_date, arrival_time, address, guests, event_type, package,
-      origins, cold_brew_flavors, loaf_flavors,
-      qty_c96, qty_c25, qty_bottles, qty_loaf, qty_packs,
-      addon_hours, addon_favors, addon_loaf, menu_board, notes,
-      subtotal, discount, delivery, total_estimate, budget, addon_cookies, cookie_flavors, charter_menu, origin_roasts, addon_oat, addon_almond, addon_coconut, zip, service_area, cc_emails, addon_water8, addon_water16
-    ) VALUES (?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      temp, createdAt, b.sourcePage || null, b.name, b.organization || null, b.orgType, b.email, b.phone || null,
-      b.eventDate, b.arrivalTime || null, b.address, b.guests, b.occasion || null, b.package,
-      JSON.stringify(b.origins), JSON.stringify(b.coldBrewFlavors), JSON.stringify(b.loafFlavors),
-      b.qty.c96, b.qty.c25, b.qty.bottles, b.qty.loaf, b.qty.packs,
-      b.addons.hours, b.addons.favors, b.addons.loaf, b.menuBoard ? 1 : 0, b.notes || null,
-      est.customQuote ? null : est.subtotalCents / 100,
-      est.customQuote ? null : est.discountCents / 100,
-      est.deliveryStored, est.totalLabel, b.budget || null, b.addons.cookies, JSON.stringify(b.cookieFlavors), b.charterMenu ? JSON.stringify(b.charterMenu) : null,
-      Object.keys(b.originRoasts).length ? JSON.stringify(b.originRoasts) : null,
-      b.addons.oat, b.addons.almond, b.addons.coconut,
-      b.zip, b.serviceArea, b.ccEmails.length ? JSON.stringify(b.ccEmails) : null, b.addons.water8, b.addons.water16,
-    )
-    .run();
-  const id = Number(result.meta.last_row_id);
-  // Reference numbers follow the record id: CDM-1001, CDM-1002, ...
-  const ref = `CDM-${1000 + id}`;
-  await env.DB.prepare("UPDATE bookings SET ref = ? WHERE id = ?").bind(ref, id).run();
-  return { id, ref };
-}
-
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   let body: unknown;
   try {
@@ -139,7 +107,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const createdAt = new Date().toISOString();
   let id: number, ref: string;
   try {
-    ({ id, ref } = await insertBooking(env, b, est, createdAt));
+    ({ id, ref } = await insertBooking(env.DB, b, est, createdAt));
   } catch (err) {
     console.error("D1 insert failed", err);
     return json({ ok: false, errors: ["We could not save your request."] }, 500);
