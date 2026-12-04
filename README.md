@@ -214,7 +214,7 @@ Essentials are the same ones the team needs on the quote page: client name, clie
 
 ### Setup
 
-1. **Where hello@ lives today.** Cloudflare Email Routing needs Cloudflare's MX records on fuelyourmundo.com. If hello@ is a Google Workspace or Microsoft 365 mailbox, do not switch the MX records. Instead route a subdomain (for example `quotes@in.fuelyourmundo.com`) to the worker and add a filter in the hello@ mailbox that auto-forwards mail from jon@coffeedelmundo.com to it. Ask before changing MX records.
+1. **Check how hello@ receives mail today.** fuelyourmundo.com is on Cloudflare and sends through Resend. In the Cloudflare dashboard open fuelyourmundo.com → Email → Email Routing → Routing rules and note where `hello@fuelyourmundo.com` is sent now (for example a Gmail address). That destination becomes `FORWARD_TO` in step 4. Under DNS → Records, the MX records for `fuelyourmundo.com` should be `route1/2/3.mx.cloudflare.net`. If they point to Resend instead (Resend receiving), stop here: the worker needs Cloudflare Email Routing, and the intake would have to run from a Resend webhook instead.
 2. **Run the migration:** `npm run db:migrate:intake`
 3. **Secrets** (the signing secret must match the Pages project so the review links work):
 
@@ -230,7 +230,7 @@ npx wrangler secret put RESEND_API_KEY --config workers/email-intake/wrangler.to
 npx wrangler secret put QUOTE_SIGNING_SECRET --config workers/email-intake/wrangler.toml
 ```
 
-4. **Set `FORWARD_TO`** in `workers/email-intake/wrangler.toml` to the mailbox that should keep receiving hello@ mail, and add it under Email Routing → Destination addresses (Cloudflare sends a verification email).
+4. **Set `FORWARD_TO`** in `workers/email-intake/wrangler.toml` to the destination hello@ uses today (step 1). It is already a verified Email Routing destination, so no new verification is needed. The worker sends its replies through Resend from hello@, which already works because the site sends from that address.
 5. **Deploy:** `npm run deploy:intake` (the GitHub Action only deploys the Pages site).
 6. **Route the address:** Cloudflare dashboard → fuelyourmundo.com → Email → Email Routing → Routing rules → `hello@fuelyourmundo.com` → Send to a Worker → `cdm-email-intake`.
 7. **Test:** from jon@coffeedelmundo.com, forward a sample request to hello@ with "please quote this". Check the draft quote email, the row on `/admin`, and that the original also reached `FORWARD_TO`.
