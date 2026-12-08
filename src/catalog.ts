@@ -31,28 +31,28 @@ export interface PackageDef {
 
 export const PACKAGES: Record<PackageId, PackageDef> = {
   economy: {
-    id: "economy", name: "Economy", short: "Hot coffee carafes", holiday: false,
+    id: "economy", name: "Economy Flight", short: "Hot coffee drop-off", holiday: false,
     origins: [1, 2], coldBrew: false, loafFlavors: false, setMenu: false,
     quantities: ["c96", "c25"], addons: ["loaf", "cookies", "oat", "almond", "coconut", "water8", "water16"], menuBoardIncluded: false,
-    recommendation: "Plan one 96 oz carafe for every 12 passengers. For 40 or more, switch to 2.5 gallon dispensers.",
+    recommendation: "Go with one medium roast and one dark roast to give your team contrast. Two different origins, two different experiences.",
     priceHint: "96 oz $27 · 2.5 gal $80",
   },
   business: {
-    id: "business", name: "Business Class", short: "Bottled cold brew", holiday: false,
+    id: "business", name: "Business Class Flight", short: "Bottled cold brew drop-off", holiday: false,
     origins: null, coldBrew: true, loafFlavors: false, setMenu: false,
     quantities: ["bottles"], addons: ["loaf", "cookies", "oat", "almond", "coconut", "water8", "water16"], menuBoardIncluded: false,
-    recommendation: "Plan one bottle per passenger. Mix two or more flavors so everyone finds their seat.",
-    priceHint: "From $6.00 per bottle",
+    recommendation: "Order a variety. Every destination has a place in our heart, and your team will find their favorite.",
+    priceHint: "From $6.25 per bottle",
   },
   first: {
-    id: "first", name: "First Class", short: "Cold brew, hot coffee, and vegan loaf", holiday: false,
+    id: "first", name: "First Class Flight", short: "Hot coffee, cold brew, and pastries", holiday: false,
     origins: [1, 2], coldBrew: true, loafFlavors: true, setMenu: false,
     quantities: ["c96", "c25", "bottles", "loaf"], addons: ["cookies", "oat", "almond", "coconut", "water8", "water16"], menuBoardIncluded: false,
-    recommendation: "Plan a 50/50 split: cold brew bottles for half your passengers, hot coffee for the other half, and one treat per passenger (pastries in the morning, cookies in the afternoon).",
+    recommendation: "We have a reputation for converting non-coffee drinkers. Go 80/20 cold brew to hot for your group. For the hot option, our medium roast is the most balanced choice.",
     priceHint: "Built from carafes, bottles, and loaf",
   },
   charter: {
-    id: "charter", name: "Private Charter", short: "Full service cold brew bar", holiday: false,
+    id: "charter", name: "Private Charter Flight", short: "Full-service cold brew bar experience", holiday: false,
     origins: null, coldBrew: false, loafFlavors: false, setMenu: true,
     quantities: [], addons: ["hours", "favors", "loaf", "cookies", "water8", "water16"], menuBoardIncluded: true,
     recommendation: "Best for 75 or more passengers. Our flight attendants run the bar so your team can enjoy the event.",

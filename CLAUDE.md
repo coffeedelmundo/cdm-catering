@@ -142,16 +142,16 @@ Put these in `src/pricing.ts` and use the same module in the browser and the fun
 
 | Package | Rule | Delivery |
 | --- | --- | --- |
-| Economy | 96 oz carafe $27, 2.5 gal $80 | $15 under $150, else free |
-| Business | bottles: 1 to 50 at $6.50, 51 to 200 at $6.25, 201+ at $6.00 (whole order at one rate) | $15 under $150, else free |
-| First Class | 96 oz $27, 2.5 gal $80, bottles at the same tiers as Business, loaf $4.00 | $15 under $150, else free |
-| Private Charter | max(guests, 75) × $7.00 + $250 service fee. 200+ guests = "Custom quote" | Included |
-| Build Your Own | each item at its own price: 96 oz $27, 2.5 gal $80, bottles at Business tiers, loaf $4.00, plus any add-ons (cookies, milk, water); free oat milk with carafes | $15 under $150, else free |
-| Holiday Hot Coffee and Pastries | $192 per package (serves 24) | $15 under $150, else free |
-| Holiday Cold Brew and Pastry | $10 × guests | $15 under $150, else free |
-| Holiday Private Charter | same as Private Charter | Included |
+| Economy Flight | 96 oz carafe $27, 2.5 gal $80 | $25 under $150, else free |
+| Business Class Flight | bottles: 1 to 50 at $7.00, 51 to 250 at $6.50, 251+ at $6.25 (whole order at one rate) | $25 under $150, else free |
+| First Class Flight | 96 oz $27, 2.5 gal $80, bottles at the same tiers as Business, loaf $4.50 | $25 under $150, else free |
+| Private Charter Flight | max(guests, 75) × $7.00 + $250 service fee. 200+ guests = "Custom quote" | Included |
+| Build Your Own | each item at its own price: 96 oz $27, 2.5 gal $80, bottles at Business tiers, loaf $4.50, plus any add-ons (cookies, milk, water); free oat milk with carafes | $25 under $150, else free |
+| Holiday Hot Coffee and Pastries | $192 per package (serves 24) | $25 under $150, else free |
+| Holiday Cold Brew and Pastry | $10 × guests | $25 under $150, else free |
+| Holiday Private Charter | same as Private Charter Flight | Included |
 
-Add-ons: extra attendant $30/hour, cold brew favors at bottle tiers ($6.50 for 1 to 50, $6.25 for 51 to 200, $6.00 for 201+, by favor count), loaf slices $4.00 each, cookies $4.00 each, oat, almond, or coconut milk $4.50 per 32 oz carton, purified water $12 per 24 pack of 8 oz or $24 per 24 pack of 16.8 oz, menu board $75.
+Add-ons: extra attendant $30/hour, cold brew favors at bottle tiers ($7.00 for 1 to 50, $6.50 for 51 to 250, $6.25 for 251+, by favor count), loaf slices $4.50 each, cookies $4.00 each, oat, almond, or coconut milk $4.50 per 32 oz carton, purified water $12 per 24 pack of 8 oz or $24 per 24 pack of 16.8 oz, menu board $75.
 
 Delivery threshold uses the subtotal before the discount.
 

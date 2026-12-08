@@ -19,8 +19,8 @@ test("budget steps down a tier at a time", () => {
 });
 
 test("community discount counts toward the budget", () => {
-  // Charter 100 guests: $950, or $855 with the 10% discount. First Class is $868.
-  assert.equal(recommendForBudget(100, "", true, "business", 90000).recommended, "first");
+  // Charter 100 guests: $950, or $855 with the 10% discount. First Class is higher with new bottle prices.
+  assert.equal(recommendForBudget(100, "", true, "business", 90000).recommended, "business");
   assert.equal(recommendForBudget(100, "", true, "nonprofit", 90000).recommended, "charter");
 });
 

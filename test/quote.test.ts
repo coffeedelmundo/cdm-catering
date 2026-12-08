@@ -17,8 +17,8 @@ test("draft quote matches the estimate", () => {
 
 test("draft quote carries the delivery fee", () => {
   const small = draftFromEstimate(estimate({ ...base, orgType: "business", package: "h2", guests: 10 }), "Business");
-  assert.equal(small.deliveryCents, 1500);
-  assert.equal(quoteTotals(small).totalCents, 10000 + 1500);
+  assert.equal(small.deliveryCents, 2500);
+  assert.equal(quoteTotals(small).totalCents, 10000 + 2500);
   const big = draftFromEstimate(estimate({ ...base, orgType: "business", package: "h2", guests: 30 }), "Business");
   assert.equal(big.deliveryCents, 0);
 });

@@ -32,18 +32,18 @@ test("First Class starts with treats split by time", () => {
 
 test("cookies are $4 and First Class can have zero loaf", () => {
   const e = estimate({ ...base, package: "first", guests: 60, qty: { c96: 3, bottles: 30, loaf: 0 }, addons: { cookies: 60 } });
-  assert.equal(e.subtotalCents, 3 * 2700 + 30 * 650 + 60 * 400);
+  assert.equal(e.subtotalCents, 3 * 2700 + 30 * 700 + 60 * 400);
   assert.equal(e.lines.some((l) => l.label.includes("loaf")), false);
   const econ = estimate({ ...base, package: "economy", guests: 20, qty: { c96: 2 }, addons: { cookies: 20 } });
-  assert.equal(econ.totalCents, 5400 + 8000 + 1500, "$134 is under $150, so $15 delivery");
+  assert.equal(econ.totalCents, 5400 + 8000 + 2500, "$134 is under $150, so $25 delivery");
 });
 
 test("cold brew favors follow bottle tiers", () => {
-  assert.equal(bottleRate(10), 650);
+  assert.equal(bottleRate(10), 700);
   const c = estimate({ ...base, package: "charter", guests: 100, addons: { favors: 100 } });
-  assert.equal(c.lines.find((l) => l.label === "Cold brew favor")?.unitCents, 625);
-  const c2 = estimate({ ...base, package: "charter", guests: 250 - 60, addons: { favors: 250 } });
-  assert.equal(c2.lines.find((l) => l.label === "Cold brew favor")?.unitCents, 600);
+  assert.equal(c.lines.find((l) => l.label === "Cold brew favor")?.unitCents, 650);
+  const c2 = estimate({ ...base, package: "charter", guests: 199, addons: { favors: 300 } });
+  assert.equal(c2.lines.find((l) => l.label === "Cold brew favor")?.unitCents, 625);
   const h3 = estimate({ ...base, package: "h3", guests: 75, addons: { favors: 30, cookies: 75 } });
-  assert.equal(h3.totalCents, 77500 + 30 * 650 + 75 * 400);
+  assert.equal(h3.totalCents, 77500 + 30 * 700 + 75 * 400);
 });

@@ -20,30 +20,30 @@ test("charter check values", () => {
 
 test("economy delivery", () => {
   const one = estimate({ ...base, package: "economy", guests: 10, qty: { c96: 1 } });
-  assert.equal(one.totalCents, 2700 + 1500);
-  assert.equal(one.deliveryStored, "$15.00");
+  assert.equal(one.totalCents, 2700 + 2500);
+  assert.equal(one.deliveryStored, "$25.00");
   const under = estimate({ ...base, package: "economy", guests: 60, qty: { c96: 5 } });
-  assert.equal(under.deliveryStored, "$15.00", "$135 is under $150");
+  assert.equal(under.deliveryStored, "$25.00", "$135 is under $150");
   const at = estimate({ ...base, package: "economy", guests: 80, qty: { c25: 2 } });
   assert.equal(at.subtotalCents, 16000);
   assert.equal(at.deliveryStored, "Free", "$160 is free");
 });
 
 test("business tiers apply to the whole order", () => {
-  assert.equal(bottleRate(50), 650);
-  assert.equal(bottleRate(51), 625);
-  assert.equal(bottleRate(200), 625);
-  assert.equal(bottleRate(201), 600);
-  assert.equal(estimate({ ...base, package: "business", guests: 60, qty: { bottles: 60 } }).totalCents, 60 * 625);
+  assert.equal(bottleRate(50), 700);
+  assert.equal(bottleRate(51), 650);
+  assert.equal(bottleRate(250), 650);
+  assert.equal(bottleRate(251), 625);
+  assert.equal(estimate({ ...base, package: "business", guests: 60, qty: { bottles: 60 } }).totalCents, 60 * 650);
   const small = estimate({ ...base, package: "business", guests: 10, qty: { bottles: 10 } });
-  assert.equal(small.totalCents, 10 * 650 + 1500);
-  assert.equal(estimate({ ...base, package: "business", guests: 24, qty: { bottles: 24 } }).deliveryStored, "Free", "24 bottles is $156");
+  assert.equal(small.totalCents, 10 * 700 + 2500);
+  assert.equal(estimate({ ...base, package: "business", guests: 24, qty: { bottles: 24 } }).deliveryStored, "Free", "24 bottles is $168");
 });
 
 test("first class delivery threshold", () => {
   const under = estimate({ ...base, package: "first", guests: 6, qty: { c96: 1, bottles: 5, loaf: 6 } });
-  assert.equal(under.subtotalCents, 2700 + 5 * 650 + 6 * 400);
-  assert.equal(under.deliveryStored, "$15.00");
+  assert.equal(under.subtotalCents, 2700 + 5 * 700 + 6 * 450);
+  assert.equal(under.deliveryStored, "$25.00");
   const over = estimate({ ...base, package: "first", guests: 30, qty: { c96: 1, bottles: 24, loaf: 30 } });
   assert.equal(over.delivery.kind, "Free");
 });
@@ -55,19 +55,19 @@ test("first class loaf snaps to steps of 6", () => {
 
 test("community discount is 10% of subtotal, before delivery, to the cent", () => {
   const e = estimate({ ...base, orgType: "school", package: "economy", guests: 5, qty: { c96: 1 }, addons: { loaf: 3 } });
-  // 27 + 3 × 4.00 = 39.00 → discount 3.90, delivery 15
-  assert.equal(e.subtotalCents, 3900);
-  assert.equal(e.discountCents, 390);
-  assert.equal(e.totalCents, 3900 - 390 + 1500);
+  // 27 + 3 × 4.50 = 40.50 → discount 4.05, delivery 25
+  assert.equal(e.subtotalCents, 4050);
+  assert.equal(e.discountCents, 405);
+  assert.equal(e.totalCents, 4050 - 405 + 2500);
 });
 
 test("add-ons and menu board only where allowed", () => {
   const c = estimate({ ...base, package: "charter", guests: 75, addons: { hours: 2, favors: 10, loaf: 6 }, menuBoard: true });
-  assert.equal(c.totalCents, 77500 + 6000 + 10 * 650 + 6 * 400, "favors follow bottle tiers; charter menu board is included");
+  assert.equal(c.totalCents, 77500 + 6000 + 10 * 700 + 6 * 450, "favors follow bottle tiers; charter menu board is included");
   const h3 = estimate({ ...base, package: "h3", guests: 75, addons: { loaf: 6 } });
   assert.equal(h3.totalCents, 77500, "h3 has no loaf add-on");
   const e = estimate({ ...base, package: "economy", guests: 24, qty: { c96: 2 }, menuBoard: true });
-  assert.equal(e.totalCents, 5400 + 7500 + 1500, "$129 is under $150");
+  assert.equal(e.totalCents, 5400 + 7500 + 2500, "$129 is under $150");
 });
 
 test("holiday packages", () => {
@@ -75,7 +75,7 @@ test("holiday packages", () => {
   const h2 = estimate({ ...base, package: "h2", guests: 40 });
   assert.equal(h2.subtotalCents, 40000);
   assert.equal(h2.deliveryStored, "Free");
-  assert.equal(estimate({ ...base, package: "h2", guests: 10 }).deliveryStored, "$15.00");
+  assert.equal(estimate({ ...base, package: "h2", guests: 10 }).deliveryStored, "$25.00");
   assert.equal(estimate({ ...base, package: "charter", guests: 75 }).deliveryStored, "Included");
 });
 
@@ -137,9 +137,9 @@ test("validation rejects bad input and ignores browser totals", () => {
 
 test("new bottle tiers apply to First Class bottles too", () => {
   const e = estimate({ ...base, package: "first", guests: 200, qty: { c96: 9, bottles: 100, loaf: 204 } });
-  assert.equal(e.lines.find((l) => l.label === "Cold brew bottle")?.unitCents, 625);
+  assert.equal(e.lines.find((l) => l.label === "Cold brew bottle")?.unitCents, 650);
   const big = estimate({ ...base, package: "business", guests: 300, qty: { bottles: 300 } });
-  assert.equal(big.totalCents, 300 * 600);
+  assert.equal(big.totalCents, 300 * 625);
 });
 
 test("old stored charter menus still read", () => {
@@ -205,7 +205,7 @@ test("CC emails: parsed, deduped, capped, checked", async () => {
 
 test("purified water: $12 per 24 pack of 8 oz, $24 per 24 pack of 16.8 oz, on every flight", () => {
   const e = estimate({ package: "business", guests: 50, orgType: "business", qty: { bottles: 50 }, addons: { water8: 2, water16: 1 }, menuBoard: false });
-  assert.equal(e.subtotalCents, 50 * 650 + 2 * 1200 + 2400);
+  assert.equal(e.subtotalCents, 50 * 700 + 2 * 1200 + 2400);
   const c = estimate({ package: "charter", guests: 75, orgType: "business", qty: {}, addons: { water16: 2 }, menuBoard: false });
   assert.equal(c.subtotalCents, 77500 + 4800, "charters can add water too");
 });
@@ -213,7 +213,7 @@ test("purified water: $12 per 24 pack of 8 oz, $24 per 24 pack of 16.8 oz, on ev
 test("Build Your Own: a la carte pricing and only what the order needs", async () => {
   const { flightNeeds } = await import("../src/pricing");
   const e = estimate({ package: "custom", guests: 70, orgType: "business", qty: { c25: 1, bottles: 30 }, addons: {}, menuBoard: false });
-  assert.equal(e.subtotalCents, 8000 + 30 * 650, "1 dispenser + 30 bottles");
+  assert.equal(e.subtotalCents, 8000 + 30 * 700, "1 dispenser + 30 bottles");
   assert.equal(e.lines.find((l) => l.included)?.qty, 1, "free oat milk with the dispenser");
   assert.equal(e.deliveryStored, "Free");
   assert.deepEqual(flightNeeds("custom", { c25: 1, bottles: 30 }), { origins: [1, 2], coldBrew: true, loafFlavors: false });
