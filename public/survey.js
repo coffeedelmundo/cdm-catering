@@ -8,7 +8,7 @@ import {
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
   startingAddons, emptyAddons, includedOatMilk, flightNeeds, serviceArea, serviceAreaNote, ZIP_RE, splitTreats, treatMixFor, TREAT_MIX_LABEL,
-} from "./pricing.js?v=353e4a9588";
+} from "./pricing.js?v=db8295d5cb";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

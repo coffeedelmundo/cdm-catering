@@ -3,8 +3,8 @@
 // Built into public/product/<slug>.html by scripts/build-products.ts during `npm run build`,
 // so the flavor list, origins, and bottle prices always match src/catalog.ts and src/pricing.ts.
 
-import { COLD_BREW_FLAVORS, COLD_BREW_INFO, ORIGINS } from "./catalog";
-import { bottleRate } from "./pricing";
+import { COLD_BREW_FLAVORS, COLD_BREW_INFO, ORIGINS, PACKAGES } from "./catalog";
+import { BOTTLE_TIERS, PRICES } from "./pricing";
 
 export interface ProductPage { slug: string; html: string }
 
@@ -20,6 +20,8 @@ export function productSlug(flavor: string): string {
 const displayName = (flavor: string) => flavor.replace(/\s*\(.*?\)/g, "").trim();
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+/** Whole dollar amounts without cents, as the site copy writes them ($25, $150). */
+const dollars = (cents: number) => (cents % 100 ? money(cents) : `$${cents / 100}`);
 
 const head = (title: string, description: string, image: string) => `<!doctype html>
 <html lang="en">
@@ -100,6 +102,7 @@ export function renderProductPage(flavor: string, year: number): ProductPage {
   const name = displayName(flavor);
   const img = info?.img ?? "/images/cold-brew/lineup.jpg";
   const others = COLD_BREW_FLAVORS.filter((f) => f !== flavor);
+  const biz = PACKAGES.business;
   const description = `${name} bottled cold brew from Coffee Del Mundo. Our signature cold brew, bottled and chilled. 100% plant-based, roasted and brewed in South Central Los Angeles.`;
 
   const html = `${head(`${name} Cold Brew | Coffee Del Mundo`, description, img)}
@@ -144,18 +147,16 @@ ${nav}
     <article class="pkg product-pkg">
       <header class="pkg-head">
         <span class="tag tag-red">Grab and go</span>
-        <h3>Business Class</h3>
-        <p class="pkg-sub">Bottled cold brew</p>
+        <h3>${esc(biz.name)}</h3>
+        <p class="pkg-sub">${esc(biz.short)}</p>
       </header>
       <p>Our signature cold brew, bottled and chilled. Grab and go for meetings, conferences, and team days.</p>
-      <div class="callout"><strong>Our recommendation:</strong> plan one bottle per passenger and mix two or more flavors so everyone finds their seat.</div>
+      <div class="callout"><strong>Our recommendation:</strong> ${esc(biz.recommendation)}</div>
       <dl class="prices">
-        <div><dt>1 to 50 bottles</dt><dd>${money(bottleRate(1))} each</dd></div>
-        <div><dt>51 to 200 bottles</dt><dd>${money(bottleRate(51))} each</dd></div>
-        <div><dt>201+ bottles</dt><dd>${money(bottleRate(201))} each</dd></div>
+${BOTTLE_TIERS.map((t) => `        <div><dt>${t.max ? `${t.min} to ${t.max}` : `${t.min}+`} bottles</dt><dd>${money(t.rate)} each</dd></div>`).join("\n")}
       </dl>
-      <p class="fine">Whole order billed at one rate. $15 delivery on orders under $150, free at $150 or more.</p>
-      <a class="btn btn-black" href="/?flight=business#book">Book Business Class</a>
+      <p class="fine">Whole order billed at one rate. ${dollars(PRICES.smallOrderDelivery)} delivery on orders under ${dollars(PRICES.freeDeliveryAt)}, free at ${dollars(PRICES.freeDeliveryAt)} or more.</p>
+      <a class="btn btn-black" href="/?flight=business#book">Book ${esc(biz.name)}</a>
     </article>
   </div>
 </section>

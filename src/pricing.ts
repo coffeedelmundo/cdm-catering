@@ -36,11 +36,18 @@ export const PRICES = {
   communityDiscountRate: 0.1,
 } as const;
 
+/** Bottle price tiers in cents, lowest count first. The last tier has no upper bound. */
+export const BOTTLE_TIERS: { min: number; max?: number; rate: number }[] = [
+  { min: 1, max: 50, rate: 700 },
+  { min: 51, max: 250, rate: 650 },
+  { min: 251, rate: 625 },
+];
+
 /** Business Class bottle rate: the whole order is billed at one tier. */
 export function bottleRate(bottles: number): number {
-  if (bottles >= 251) return 625;
-  if (bottles >= 51) return 650;
-  return 700;
+  let rate = BOTTLE_TIERS[0].rate;
+  for (const t of BOTTLE_TIERS) if (bottles >= t.min) rate = t.rate;
+  return rate;
 }
 
 export type Quantities = Record<QtyKey, number>;
