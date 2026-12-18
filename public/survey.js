@@ -15,8 +15,8 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const STEP_NAMES = ["Passenger", "Itinerary", "Flight", "Destination", "Upgrades", "Review and board"];
-const QTY_HINTS = { c96: "$27 · serves 12", c25: "$80 · serves 40", bottles: "", loaf: "$4.00 · steps of 6", packs: "$192 · serves 24" };
-const ADDON_HINTS = { hours: "$30 per hour", favors: "$6.50 / $6.25 / $6.00 by volume", loaf: "$4.00 each", cookies: "$4.00 each", oat: "$4.50 per carton", almond: "$4.50 per carton", coconut: "$4.50 per carton", water8: "$12 per 24 pack", water16: "$24 per 24 pack" };
+const QTY_HINTS = { c96: "$27 · serves 12", c25: "$80 · serves 40", bottles: "", loaf: "$4.50 · steps of 6", packs: "$192 · serves 24" };
+const ADDON_HINTS = { hours: "$30 per hour", favors: "$7.00 / $6.50 / $6.25 by volume", loaf: "$4.50 each", cookies: "$4.00 each", oat: "$4.50 per carton", almond: "$4.50 per carton", coconut: "$4.50 per carton", water8: "$12 per 24 pack", water16: "$24 per 24 pack" };
 
 const blank = () => ({
   name: "", organization: "", email: "", ccEmails: "", phone: "", orgType: "business",
@@ -284,7 +284,7 @@ function renderDestination() {
   if (p.coldBrew || p.setMenu) html += `<p class="learn-line">New to cold brew? <a href="/faq#cold-brew" target="_blank" rel="noopener">Learn what makes it different</a> (opens in a new tab, your answers stay here).</p>`;
   const custom = state.package === "custom";
   const qtyHtml = p.quantities.length ? `<fieldset class="field"><legend>${custom ? "Build your order: choose any items" : "Quantities"}</legend>` + p.quantities.map((k) => {
-    const hint = k === "bottles" ? "$6.50 / $6.25 / $6.00 by volume" : QTY_HINTS[k];
+    const hint = k === "bottles" ? "$7.00 / $6.50 / $6.25 by volume" : QTY_HINTS[k];
     return k === "loaf" ? stepper("qty", k, QTY_LABELS[k], hint, state.qty[k], 6, 0) : stepper("qty", k, QTY_LABELS[k], hint, state.qty[k]);
   }).join("") + (custom ? `<p class="fine">Cookies, plant milk, and water are on the next step.</p>` : "") + `</fieldset>` : "";
   if (custom) html += qtyHtml;
