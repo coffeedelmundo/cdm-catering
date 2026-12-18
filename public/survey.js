@@ -8,7 +8,7 @@ import {
   estimate, recommendedPackage, startingQuantities, money,
   BUDGETS, budgetById, recommendForBudget, packageStartEstimate, fitsBudget,
   startingAddons, emptyAddons, includedOatMilk, flightNeeds, serviceArea, serviceAreaNote, ZIP_RE, splitTreats, treatMixFor, TREAT_MIX_LABEL,
-} from "./pricing.js?v=1d8e7e26f4";
+} from "./pricing.js?v=353e4a9588";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -31,7 +31,7 @@ let state = blank();
 // Roast and keg availability. Starts from the defaults, then loads the team's live settings from /api/menu.
 let availability = normalizeAvailability(DEFAULT_AVAILABILITY);
 /** Small flag image next to an origin name (decorative: the name is always shown in text). */
-const flag = (id) => `<img class="flag" src="images/flags/${esc(id)}.png" width="24" height="18" alt="" loading="lazy">`;
+const flag = (id) => `<img class="flag" src="/images/flags/${esc(id)}.png" width="24" height="18" alt="" loading="lazy">`;
 const originsIn = (ids) => ORIGINS.filter((o) => ids.includes(o.id));
 let step = 1;
 let seededFor = "";
@@ -72,7 +72,7 @@ function renderOriginCards() {
 
 async function loadMenu() {
   try {
-    const res = await fetch("api/menu");
+    const res = await fetch("/api/menu");
     if (!res.ok) return;
     const data = await res.json();
     availability = normalizeAvailability(data.availability);
@@ -508,7 +508,7 @@ function validateStep(n) {
 
 let siteKeyPromise = null;
 function siteKey() {
-  siteKeyPromise ??= fetch("api/config").then((r) => (r.ok ? r.json() : {})).then((c) => c.turnstileSiteKey || "").catch(() => "");
+  siteKeyPromise ??= fetch("/api/config").then((r) => (r.ok ? r.json() : {})).then((c) => c.turnstileSiteKey || "").catch(() => "");
   return siteKeyPromise;
 }
 
@@ -542,7 +542,7 @@ async function submit() {
   btn.disabled = true;
   btn.textContent = "Requesting...";
   try {
-    const res = await fetch("api/book", {
+    const res = await fetch("/api/book", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -709,7 +709,7 @@ function saveLead() {
     orgType: state.orgType, budget: state.budget, guests: guestsNum() || undefined,
     eventDate: state.eventDate || undefined, sourcePage: location.href,
   };
-  fetch("api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(lead), keepalive: true }).catch(() => {});
+  fetch("/api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(lead), keepalive: true }).catch(() => {});
 }
 
 $("#next-btn").addEventListener("click", () => {
@@ -726,13 +726,15 @@ $("#back-btn").addEventListener("click", () => {
 $("#again-btn").addEventListener("click", restart);
 
 // "Book" buttons on the package cards preselect that flight.
-$$("[data-pick]").forEach((a) => a.addEventListener("click", () => {
-  const id = a.dataset.pick;
-  if (PACKAGES[id] && (HOLIDAY_ENABLED || !PACKAGES[id].holiday)) {
+function pickFlight(id) {
+  if (id && PACKAGES[id] && (HOLIDAY_ENABLED || !PACKAGES[id].holiday)) {
     state.package = id;
     seededFor = "";
   }
-}));
+}
+$$("[data-pick]").forEach((a) => a.addEventListener("click", () => pickFlight(a.dataset.pick)));
+// Links from other pages (for example the product pages) preselect with /?flight=business#book.
+pickFlight(new URLSearchParams(location.search).get("flight"));
 
 // ---------- Init ----------
 applySeasonal();

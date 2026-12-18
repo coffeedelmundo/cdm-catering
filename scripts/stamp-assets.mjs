@@ -4,7 +4,7 @@
 // Runs as part of `npm run build`. Idempotent: running it twice gives the same result.
 
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const dir = new URL("../public/", import.meta.url);
 const read = (f) => readFileSync(new URL(f, dir), "utf8");
@@ -18,11 +18,12 @@ write("survey.js", survey);
 
 // 2. HTML pages load styles.css and survey.js
 const v = { "styles.css": hash(read("styles.css")), "survey.js": hash(survey) };
-for (const page of ["index.html", "faq.html"]) {
+const productPages = readdirSync(new URL("product/", dir)).filter((f) => f.endsWith(".html")).map((f) => `product/${f}`);
+for (const page of ["index.html", "faq.html", ...productPages]) {
   let html = read(page);
   for (const [file, h] of Object.entries(v)) {
-    const re = new RegExp(`(["'])${file.replace(".", "\\.")}(?:\\?v=[a-f0-9]+)?\\1`, "g");
-    html = html.replace(re, `$1${file}?v=${h}$1`);
+    const re = new RegExp(`(["'])(/?)${file.replace(".", "\\.")}(?:\\?v=[a-f0-9]+)?\\1`, "g");
+    html = html.replace(re, `$1$2${file}?v=${h}$1`);
   }
   write(page, html);
 }

@@ -298,3 +298,17 @@ Clients can add up to 5 extra emails in step 1 ("CC others on emails and the inv
 ## Cache busting
 
 Cloudflare tells browsers to keep `.js` and `.css` files for 4 hours, while HTML is always rechecked. `npm run build` runs `scripts/stamp-assets.mjs`, which adds a content hash to `styles.css`, `survey.js`, and the `pricing.js` import (for example `survey.js?v=a6154509a5`). Any change gets a new URL, so visitors see it on their next page load. Always deploy with `npm run build` first.
+
+## Product pages (bottle QR codes)
+
+The QR codes on our cold brew bottles open `/product/<flavor>`, for example `/product/cacao`. `npm run build` writes one page per flavor in `COLD_BREW_FLAVORS` (src/catalog.ts) to `public/product/` using `src/product-pages.ts`, with the same nav, fonts, colors, and footer as the landing page. Flavor photos, origins, tasting notes, and bottle prices come from the catalog and pricing rules, so a menu change updates these pages on the next build.
+
+| Flavor | URL |
+| --- | --- |
+| Black | /product/black |
+| Cafe Da | /product/cafe-da |
+| Cacao | /product/cacao |
+| Cafe de Olla | /product/cafe-de-olla |
+| Cacao Blanco | /product/cacao-blanco |
+
+The "Book Business Class" button links to `/?flight=business#book`, which opens the survey with Business Class preselected. Any other address the site does not know (an old link or a reprinted code) shows the landing page. Every page loads its files with paths that start at `/`, so the styling holds at any address.

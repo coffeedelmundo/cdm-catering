@@ -114,11 +114,11 @@ export const COLD_BREW_FLAVORS = ["Black (no flavor)", "Cafe Da", "Cacao", "Cafe
 export const LOAF_FLAVORS = ["Sweet Plantain and Banana Nut", "Blueberry", "Lemon", "Seasonal"] as const;
 /** Bottle photo and origin for each cold brew flavor (photos live in public/images/cold-brew/). */
 export const COLD_BREW_INFO: Record<string, { img?: string; origin: string }> = {
-  "Black (no flavor)": { img: "images/cold-brew/black.jpg", origin: "Any origin, unflavored" },
-  "Cafe Da": { img: "images/cold-brew/cafe-da.jpg", origin: "Ethiopia" },
-  "Cacao": { img: "images/cold-brew/cacao.jpg", origin: "El Salvador" },
-  "Cafe de Olla": { img: "images/cold-brew/cafe-de-olla.jpg", origin: "Mexico" },
-  "Cacao Blanco": { img: "images/cold-brew/cacao-blanco.jpg", origin: "Nicaragua" },
+  "Black (no flavor)": { img: "/images/cold-brew/black.jpg", origin: "Any origin, unflavored" },
+  "Cafe Da": { img: "/images/cold-brew/cafe-da.jpg", origin: "Ethiopia" },
+  "Cacao": { img: "/images/cold-brew/cacao.jpg", origin: "El Salvador" },
+  "Cafe de Olla": { img: "/images/cold-brew/cafe-de-olla.jpg", origin: "Mexico" },
+  "Cacao Blanco": { img: "/images/cold-brew/cacao-blanco.jpg", origin: "Nicaragua" },
 };
 
 export const COOKIE_FLAVORS = ["Mundo Cookie (pecans, chocolate chips, and toffee)", "Chocolate Chip", "Oatmeal Raisin", "Snickerdoodle"] as const;
@@ -131,19 +131,19 @@ export const COOKIE_FLAVORS = ["Mundo Cookie (pecans, chocolate chips, and toffe
  */
 export interface CharterDrink { id: string; name: string; kind: "coffee" | "tea"; desc: string; img: string }
 export const CHARTER_DRINKS: CharterDrink[] = [
-  { id: "cafe-da", name: "Cafe Da", kind: "coffee", img: "images/charter/cafe-da.jpg",
+  { id: "cafe-da", name: "Cafe Da", kind: "coffee", img: "/images/charter/cafe-da.jpg",
     desc: "Our take on a vegan Vietnamese coffee made with vanilla syrup, oat milk, and a coconut condensed milk drizzle." },
-  { id: "cafe-de-olla", name: "Cafe de Olla", kind: "coffee", img: "images/charter/cafe-de-olla.jpg",
+  { id: "cafe-de-olla", name: "Cafe de Olla", kind: "coffee", img: "/images/charter/cafe-de-olla.jpg",
     desc: "Natural brown sugar and cinnamon syrup, oat milk, and a caramel drizzle." },
-  { id: "cacao-blanco", name: "Cacao Blanco", kind: "coffee", img: "images/charter/cacao-blanco.jpg",
+  { id: "cacao-blanco", name: "Cacao Blanco", kind: "coffee", img: "/images/charter/cacao-blanco.jpg",
     desc: "Our founder's favorite, made with white chocolate syrup, oat milk, coconut condensed milk, and a cacao drizzle." },
-  { id: "cacao", name: "Cacao", kind: "coffee", img: "images/charter/cacao.jpg",
+  { id: "cacao", name: "Cacao", kind: "coffee", img: "/images/charter/cacao.jpg",
     desc: "Natural chocolate syrup, oat milk, and our signature natural cacao drizzle." },
-  { id: "caramelo", name: "Caramelo", kind: "coffee", img: "images/charter/caramelo.jpg",
+  { id: "caramelo", name: "Caramelo", kind: "coffee", img: "/images/charter/caramelo.jpg",
     desc: "Natural caramel syrup, oat milk, and a caramel drizzle." },
-  { id: "japan-matcha", name: "Japan Matcha", kind: "tea", img: "images/charter/japan-matcha.jpg",
+  { id: "japan-matcha", name: "Japan Matcha", kind: "tea", img: "/images/charter/japan-matcha.jpg",
     desc: "Our ceremonial grade matcha made with natural vanilla, oat milk, and a matcha flavored coconut condensed milk drizzle." },
-  { id: "thailand-tea", name: "Thailand Tea", kind: "tea", img: "images/charter/thailand-tea.jpg",
+  { id: "thailand-tea", name: "Thailand Tea", kind: "tea", img: "/images/charter/thailand-tea.jpg",
     desc: "Traditional Thai tea made with natural vanilla, oat milk, and a coconut condensed milk drizzle." },
 ];
 /** What every charter includes. More than this is allowed and billed as extra options. */

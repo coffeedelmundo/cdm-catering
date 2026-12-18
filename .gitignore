@@ -5,3 +5,4 @@ public/pricing.js
 email-previews/
 .test-build/
 previews/
+.build/
