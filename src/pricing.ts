@@ -14,7 +14,7 @@ export const PRICES = {
   c96: 2700,
   c25: 8000,
   /** First Class and Business bottles use bottleRate() tiers. */
-  loaf: 400,
+  loaf: 450,
   pack: 19200,
   h2PerGuest: 1000,
   charterPerGuest: 700,
@@ -23,24 +23,24 @@ export const PRICES = {
   charterCustomQuoteAt: 200,
   addonHour: 3000,
   /** Cold brew favors use bottleRate() tiers by favor count. */
-  addonLoaf: 400,
+  addonLoaf: 450,
   addonCookie: 400,
   addonMilk: 450,
   /** Purified drinking water, per 24 pack. */
   water8Pack: 1200,
   water16Pack: 2400,
   menuBoard: 7500,
-  /** Drop-off delivery: $15 when the subtotal (before discount) is under $150, free at $150 or more. */
-  smallOrderDelivery: 1500,
+  /** Drop-off delivery: $25 when the subtotal (before discount) is under $150, free at $150 or more. */
+  smallOrderDelivery: 2500,
   freeDeliveryAt: 15000,
   communityDiscountRate: 0.1,
 } as const;
 
 /** Business Class bottle rate: the whole order is billed at one tier. */
 export function bottleRate(bottles: number): number {
-  if (bottles >= 201) return 600;
-  if (bottles >= 51) return 625;
-  return 650;
+  if (bottles >= 251) return 625;
+  if (bottles >= 51) return 650;
+  return 700;
 }
 
 export type Quantities = Record<QtyKey, number>;
