@@ -745,3 +745,19 @@ renderStaticControls();
 $("#f-date").min = todayISO();
 $("#year").textContent = String(new Date().getFullYear());
 showStep(1, false);
+
+// Private Charter video: load and play (muted) only while it is on screen; skip autoplay for reduced motion.
+(() => {
+  const v = document.getElementById("charter-video");
+  if (!v || !("IntersectionObserver" in window)) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let userPaused = false;
+  v.addEventListener("pause", () => { if (!v.dataset.auto) userPaused = true; delete v.dataset.auto; });
+  v.addEventListener("play", () => { userPaused = false; });
+  new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting && !userPaused) { v.preload = "auto"; v.play().catch(() => {}); }
+      else if (!e.isIntersecting && !v.paused) { v.dataset.auto = "1"; v.pause(); }
+    }
+  }, { threshold: 0.4 }).observe(v);
+})();

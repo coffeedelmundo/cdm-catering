@@ -151,6 +151,9 @@ p { margin: 0 0 12px; }
 .pkg-custom .btn { margin-top: 12px; }
 .pkg-wide { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
 .pkg-col { display: flex; flex-direction: column; }
+.pkg-video { grid-column: 1 / -1; margin: -24px -24px 24px; }
+.pkg-video video { display: block; width: 100%; aspect-ratio: 960 / 532; height: auto; background: #000; border-radius: 8px 8px 0 0; }
+.pkg-video figcaption { padding: 10px 24px 0; font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .04em; color: #cfcfd4; }
 .pkg-premium { background: var(--black); color: var(--white); border-color: var(--black); }
 .pkg-premium > p, .pkg-premium .pkg-sub, .pkg-premium .fine { color: #cfcfd4; }
 .pkg-premium .pkg-head { border-color: #444; }
@@ -348,6 +351,8 @@ input[aria-invalid="true"] { border-color: var(--red); }
 @media (max-width: 720px) {
   .flavor-grid { grid-template-columns: repeat(3, 1fr); }
   .pkg-img { width: calc(100% + 40px); margin: -20px -20px 16px; }
+  .pkg-video { margin: -20px -20px 20px; }
+  .pkg-video figcaption { padding: 10px 20px 0; }
 }
 
 /* Private Charter bar menu */
